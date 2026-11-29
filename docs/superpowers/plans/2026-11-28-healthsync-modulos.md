@@ -22,7 +22,7 @@
 - Fechas en UTC. El backend acepta ISO 8601 con `Z` o con offset y guarda `DATETIME` naive en UTC.
 - Contraseña de al menos 8 caracteres. Foto JPG o PNG de máximo 2 MB. Tarifa de 1 a 500 créditos, 20 por defecto. Transferencia de 1 a 10 000. Duración de franja: 30 minutos. Referido: +10 puntos. Canje: 100 puntos = 1 mes premium (30 días). Saldo semilla: 200 créditos por paciente (`paciente3`: 50).
 - Comentarios y docstrings en español, breves, explicando el porqué.
-- Cada tarea termina con commit en `feat/healthsync-modulos`. Nunca en `main`.
+- Flujo de ramas: `feat/*` → `develop` → `staging` → `main`. Las ramas de trabajo salen de `develop` y se integran a `develop`. Cada tarea termina con commit en `feat/healthsync-modulos`; nunca se hace commit directo en `develop`, `staging` ni `main`.
 - El hook local bloquea comandos de terminal que contengan la cadena `.env`. Para los mensajes de commit que la mencionan se usa `git commit -F <archivo>`.
 
 ## Review Focus
@@ -744,4 +744,4 @@ docker compose --profile pruebas run --rm pruebas pytest -q tests
 
 1. Revisión de toda la rama con `code-reviewer` + `python-reviewer` + `typescript-reviewer` y `security-reviewer` en paralelo, con el modelo opus para la revisión final.
 2. Corregir los hallazgos y volver a ejecutar la suite.
-3. `superpowers:finishing-a-development-branch`: el usuario decide el merge a `main`.
+3. `superpowers:finishing-a-development-branch`: con la aprobación del usuario, `feat/healthsync-modulos` se integra a `develop`. Las promociones `develop` → `staging` → `main` se hacen después, cada una con confirmación explícita.
