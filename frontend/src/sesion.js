@@ -3,16 +3,27 @@
 import { reactive } from "vue";
 import { api } from "./api";
 
+let pendiente = null;
+
 export const sesion = reactive({
   usuario: null,
 
-  async cargar() {
-    try {
-      this.usuario = (await api("/auth/yo")).usuario;
-    } catch {
-      // 401 u otro fallo: sin sesión válida.
-      this.usuario = null;
+  // Se memoiza la promesa en curso para que llamadas solapadas compartan una sola petición.
+  cargar() {
+    if (!pendiente) {
+      pendiente = api("/auth/yo")
+        .then((datos) => {
+          this.usuario = datos.usuario;
+        })
+        .catch(() => {
+          // 401 u otro fallo: sin sesión válida.
+          this.usuario = null;
+        })
+        .finally(() => {
+          pendiente = null;
+        });
     }
+    return pendiente;
   },
 
   iniciar(usuario) {
