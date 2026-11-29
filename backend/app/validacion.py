@@ -4,7 +4,7 @@ import re
 from datetime import date, datetime, timezone
 from typing import Iterable
 
-from flask import abort
+from flask import abort, request
 
 _ENTERO = re.compile(r"^-?\d+$")
 _FECHA = re.compile(r"^\d{4}-\d{2}-\d{2}$")
@@ -14,6 +14,17 @@ _CON_ZONA = re.compile(r"(Z|[+-]\d{2}:?\d{2})$", re.IGNORECASE)
 
 def _rechazar(campo: str, motivo: str):
     abort(400, description=f"El campo '{campo}' {motivo}.")
+
+
+def cuerpo() -> dict:
+    """Cuerpo de la petición como dict: JSON, o formulario/multipart si no hay JSON."""
+    datos = request.get_json(silent=True)
+    if isinstance(datos, dict):
+        return datos
+    # JSON presente pero no objeto (lista, número...): se rechaza en vez de ignorarlo.
+    if datos is not None:
+        abort(400, description="Cuerpo de la petición inválido.")
+    return request.form.to_dict()
 
 
 def texto(datos: dict, campo: str, *, max_len: int, obligatorio: bool = True, min_len: int = 0) -> str:

@@ -1,4 +1,5 @@
 """Registro, inicio y cierre de sesión."""
+import re
 from datetime import date
 
 from flask import Blueprint, abort, current_app, jsonify, request, session
@@ -7,18 +8,19 @@ from mysql.connector.errors import IntegrityError
 
 from . import correo, validacion
 from .db import conexion, confirmar, consultar, ejecutar
+from .servicios import archivos, cuentas
+from .servicios.cuentas import activar_cuenta
 from .seguridad import datos_publicos, hash_password, login_requerido, usuario_actual, verificar_password
 
 bp = Blueprint("auth", __name__, url_prefix="/api/auth")
 
 
-def _datos() -> dict:
-    return request.get_json(silent=True) or request.form.to_dict()
+_TARJETA = re.compile(r"^[A-Za-z0-9-]{4,20}$")
 
 
 @bp.post("/registro")
 def registro():
-    datos = _datos()
+    datos = validacion.cuerpo()
     nombre = validacion.texto(datos, "nombre", max_len=120)
     email = validacion.email(datos)
     password = validacion.password(datos)
@@ -30,23 +32,59 @@ def registro():
     if fecha_nacimiento > date.today():
         abort(400, description="El campo 'fecha_nacimiento' no puede ser futura.")
 
+    referidor = None
+    codigo = validacion.texto(datos, "codigo_referido", max_len=12, obligatorio=False).upper()
+    if codigo:
+        referidor = cuentas.codigo_referido_valido(codigo)
+        if referidor is None:
+            abort(400, description="El código de referido no es válido.")
+
+    es_profesional = rol == "profesional"
+    if es_profesional:
+        numero_tarjeta = validacion.texto(datos, "numero_tarjeta", max_len=20)
+        if not _TARJETA.match(numero_tarjeta):
+            abort(400, description="El campo 'numero_tarjeta' solo admite letras, números y guion (4 a 20).")
+        especialidad = validacion.texto(datos, "especialidad", max_len=80)
+
     if consultar("SELECT id FROM cuentas WHERE email = %s", (email,), uno=True):
         return jsonify(error="El correo ya está registrado."), 409
 
-    estado = "pendiente" if roles[rol].get("requiere_aprobacion") else "activo"
+    # La foto se valida y guarda al final de las validaciones: un 400 previo no deja archivos huérfanos.
+    foto = request.files.get("foto_tarjeta") if es_profesional else None
+    nombre_foto = archivos.guardar_imagen(foto) if foto and foto.filename else None
+
     try:
-        ejecutar(
-            "INSERT INTO cuentas (nombre, email, password_hash, rol, estado, fecha_nacimiento)"
-            " VALUES (%s, %s, %s, %s, %s, %s)",
-            (nombre, email, hash_password(password), rol, estado, fecha_nacimiento),
+        id_cuenta = ejecutar(
+            "INSERT INTO cuentas (nombre, email, password_hash, rol, estado, fecha_nacimiento, referido_por)"
+            " VALUES (%s, %s, %s, %s, 'pendiente', %s, %s)",
+            (nombre, email, hash_password(password), rol, fecha_nacimiento, referidor),
         )
-        confirmar()
+        if es_profesional:
+            ejecutar(
+                "INSERT INTO perfiles_profesionales (cuenta_id, numero_tarjeta, especialidad, foto_tarjeta)"
+                " VALUES (%s, %s, %s, %s)",
+                (id_cuenta, numero_tarjeta, especialidad, nombre_foto),
+            )
+        if roles[rol].get("requiere_aprobacion"):
+            confirmar()
+            estado = "pendiente"
+        else:
+            # activar_cuenta es la única vía a 'activo' y confirma la transacción completa.
+            activar_cuenta(id_cuenta, enviar_correo=False)
+            estado = "activo"
     except IntegrityError as error:
         # Carrera: otro registro con el mismo correo entró entre la consulta y el INSERT.
         conexion().rollback()
+        if nombre_foto:
+            archivos.borrar_imagen(nombre_foto)
         if error.errno != 1062:
             raise
         return jsonify(error="El correo ya está registrado."), 409
+    except Exception:
+        conexion().rollback()
+        if nombre_foto:
+            archivos.borrar_imagen(nombre_foto)
+        raise
 
     texto = (
         "Su cuenta fue creada y quedó pendiente de aprobación."
@@ -59,7 +97,7 @@ def registro():
 
 @bp.post("/ingresar")
 def ingresar():
-    datos = _datos()
+    datos = validacion.cuerpo()
     # Sin validar formato: un correo inválido debe dar el mismo 401 que una clave errada.
     email = str(datos.get("email", "")).strip().lower()
     password = str(datos.get("password", ""))

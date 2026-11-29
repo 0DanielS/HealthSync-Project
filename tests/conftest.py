@@ -1,4 +1,5 @@
 """Ayudas compartidas de las pruebas de integración (corren dentro de la red de Compose)."""
+import base64
 import os
 import time
 from typing import Callable
@@ -32,6 +33,28 @@ def datos_paciente(email: str) -> dict:
         "rol": "paciente",
         "fecha_nacimiento": "1990-05-10",
     }
+
+
+# PNG válido de 1x1 píxel: pasa la verificación de magic bytes del backend.
+PNG_MINIMO = base64.b64decode(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+)
+
+
+def registrar_profesional(email: str, *, con_foto: bool = True, **extra) -> requests.Response:
+    """Registro multipart de un profesional; `extra` sobrescribe cualquier campo del formulario."""
+    campos = {
+        "nombre": "Profesional de Prueba",
+        "email": email,
+        "password": "Segura123",
+        "rol": "profesional",
+        "fecha_nacimiento": "1980-01-01",
+        "numero_tarjeta": "TP-1234",
+        "especialidad": "Cardiología",
+        **extra,
+    }
+    archivos = {"foto_tarjeta": ("tarjeta.png", PNG_MINIMO, "image/png")} if con_foto else None
+    return requests.post(f"{API}/auth/registro", data=campos, files=archivos, timeout=TIMEOUT)
 
 
 def sesion() -> requests.Session:

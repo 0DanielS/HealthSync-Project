@@ -33,12 +33,14 @@ def directorio():
     # El término viaja como parámetro; los % se escapan para que no actúen como comodines.
     escapado = termino.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
     filas = consultar(
-        "SELECT id, nombre FROM cuentas "
-        "WHERE rol = 'profesional' AND estado = 'activo' AND nombre LIKE %s ORDER BY nombre",
+        "SELECT c.id, c.nombre, p.especialidad FROM cuentas c "
+        "LEFT JOIN perfiles_profesionales p ON p.cuenta_id = c.id "
+        "WHERE c.rol = 'profesional' AND c.estado = 'activo' AND c.nombre LIKE %s ORDER BY c.nombre",
         (f"%{escapado}%",),
     )
-    # La especialidad llegará con el JOIN a perfiles_profesionales (tarea 6).
-    return jsonify(resultados=[{"id": f["id"], "nombre": f["nombre"], "especialidad": None} for f in filas])
+    return jsonify(
+        resultados=[{"id": f["id"], "nombre": f["nombre"], "especialidad": f["especialidad"]} for f in filas]
+    )
 
 
 # --------------------------------------------------------------------- Perfil
@@ -60,7 +62,7 @@ def ver_cuenta(id_cuenta):
 def actualizar_cuenta(id_cuenta):
     if id_cuenta != session["id_cuenta"]:
         abort(403, description="Solo puede editar su propia cuenta.")
-    datos = request.get_json(silent=True) or {}
+    datos = validacion.cuerpo()
     # Lista blanca: rol, estado y demás campos nunca se toman del cliente.
     nombre = validacion.texto(datos, "nombre", max_len=120)
     ejecutar("UPDATE cuentas SET nombre = %s WHERE id = %s", (nombre, id_cuenta))
