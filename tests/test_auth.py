@@ -57,3 +57,10 @@ def test_cuenta_semilla_ingresa_con_hash_nuevo():
 def test_sesion_admin_abre_sesion_de_admin():
     r = sesion_admin().get(f"{API}/auth/yo", timeout=TIMEOUT)
     assert r.status_code == 200 and r.json()["usuario"]["rol"] == "admin"
+
+
+def test_password_con_espacios_se_respeta():
+    e = correo_unico("e")
+    assert registrar(e, password=" Segura123 ").status_code == 201
+    assert ingresar_status(e, " Segura123 ") == 200
+    assert ingresar_status(e, "Segura123") == 401

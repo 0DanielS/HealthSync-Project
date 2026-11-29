@@ -34,6 +34,18 @@ def texto(datos: dict, campo: str, *, max_len: int, obligatorio: bool = True, mi
     return valor
 
 
+def password(datos: dict, campo: str = "password", *, min_len: int = 8, max_len: int = 128) -> str:
+    """Nunca hace strip: el login compara el valor tal cual y los espacios cuentan como carácter."""
+    valor = datos.get(campo)
+    if not isinstance(valor, str):
+        _rechazar(campo, "debe ser texto")
+    if len(valor) < min_len:
+        _rechazar(campo, f"debe tener al menos {min_len} caracteres")
+    if len(valor) > max_len:
+        _rechazar(campo, f"no puede superar {max_len} caracteres")
+    return valor
+
+
 def entero(datos: dict, campo: str, *, minimo: int, maximo: int) -> int:
     valor = datos.get(campo)
     # bool es subclase de int: se excluye para que True no cuente como 1.

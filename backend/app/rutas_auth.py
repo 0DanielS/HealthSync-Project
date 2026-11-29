@@ -21,7 +21,7 @@ def registro():
     datos = _datos()
     nombre = validacion.texto(datos, "nombre", max_len=120)
     email = validacion.email(datos)
-    password = validacion.texto(datos, "password", max_len=128, min_len=8)
+    password = validacion.password(datos)
     # Solo los roles de registro público: así nadie se registra como admin.
     roles = current_app.config["CASO"]["roles"]
     publicos = [clave for clave, rol in roles.items() if rol.get("registro_publico")]
