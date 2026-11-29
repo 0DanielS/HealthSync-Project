@@ -81,13 +81,27 @@ services:
       start_period: 10s
     restart: unless-stopped
 
-  worker:
-    # Robot periódico en C++.
+  worker-validacion:
+    # Robot C++: aprueba profesionales completos y sincroniza wearables.
     build: ./worker
     environment:
+      ROBOT_MODO: validacion
       BACKEND_URL: http://backend:8000
       WORKER_TOKEN: ${WORKER_TOKEN}
-      WORKER_INTERVAL_SECONDS: ${WORKER_INTERVAL_SECONDS:-60}
+      WORKER_INTERVAL_SECONDS: ${WORKER_VALIDACION_SEGUNDOS:-60}
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+  worker-alertas:
+    # Robot C++: evalúa alertas de métricas y las dispara.
+    build: ./worker
+    environment:
+      ROBOT_MODO: alertas
+      BACKEND_URL: http://backend:8000
+      WORKER_TOKEN: ${WORKER_TOKEN}
+      WORKER_INTERVAL_SECONDS: ${WORKER_ALERTAS_SEGUNDOS:-1}
     depends_on:
       backend:
         condition: service_healthy

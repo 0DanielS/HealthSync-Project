@@ -5,5 +5,8 @@ RUN apt-get update \
 WORKDIR /src
 COPY Makefile ./
 COPY src ./src
-RUN make
+RUN make && make test
+# Sin privilegios: el robot solo habla HTTP con el backend.
+RUN useradd --uid 10003 --no-create-home --shell /usr/sbin/nologin robot
+USER robot
 CMD ["/src/robot"]

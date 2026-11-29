@@ -103,7 +103,7 @@ scripts/                empaquetar.py
 
 **Endpoints nuevos.** Cree un archivo `backend/app/rutas_<modulo>.py` con un `Blueprint` y regístrelo en `__init__.py`.
 
-**Robots.** Agregue endpoints en `rutas_internas.py` y llámelos desde `ejecutar_ciclo()` en `worker/src/robot.cpp`. Si necesita robots con intervalos distintos (cada minuto y cada segundo), duplique el servicio `worker` en `docker-compose.yml` con otro `WORKER_INTERVAL_SECONDS`.
+**Robots.** Agregue endpoints en `rutas_internas.py` y llámelos desde `ciclo_validacion()` o `ciclo_alertas()` en `worker/src/robot.cpp`. Hay dos servicios (`worker-validacion` y `worker-alertas`) con `ROBOT_MODO` e intervalos propios (`WORKER_VALIDACION_SEGUNDOS`, `WORKER_ALERTAS_SEGUNDOS`); la lógica de decisión está en `worker/src/logica.hpp` con pruebas en `test_logica.cpp`.
 
 **Vistas.** Agregue componentes en `frontend/src/views/` y rutas en `frontend/src/router/index.js`. Para desarrollar el frontend con recarga en caliente, levante el resto con Docker y ejecute `npm install` y `npm run dev` dentro de `frontend/` (abre en `http://127.0.0.1:5173`).
 

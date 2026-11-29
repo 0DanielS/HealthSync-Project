@@ -1,6 +1,8 @@
 """Panel de administración y endpoints internos del robot de validación."""
+import time
 from uuid import uuid4
 
+import pytest
 import requests
 
 from conftest import (
@@ -22,6 +24,8 @@ from conftest import (
 def _crear_pendiente(**extra) -> tuple[str, int, requests.Session]:
     """Registra un profesional y devuelve (email, id, sesión admin)."""
     email = correo_unico("adm")
+    # Menor de edad: el robot de validación nunca lo aprueba y el test controla el estado.
+    extra.setdefault("fecha_nacimiento", "2012-01-01")
     assert registrar_profesional(email, **extra).status_code == 201
     admin = sesion_admin()
     lista = admin.get(f"{API}/admin/solicitudes", timeout=TIMEOUT).json()["solicitudes"]
@@ -44,7 +48,7 @@ def test_admin_lista_y_ve_foto():
     )
     assert fila["tiene_foto"] is True
     assert fila["numero_tarjeta"] == "TP-1234" and fila["especialidad"] == "Cardiología"
-    assert fila["fecha_nacimiento"] == "1980-01-01"
+    assert fila["fecha_nacimiento"] == "2012-01-01"
     foto = admin.get(f"{API}/admin/solicitudes/{id_cuenta}/foto", timeout=TIMEOUT)
     assert foto.status_code == 200
     assert foto.headers["Content-Type"].startswith("image/png")
@@ -118,7 +122,7 @@ def test_interno_pendientes_formato():
     linea = next(l for l in r.text.splitlines() if l.split("|")[0] == str(id_cuenta))
     campos = linea.split("|")
     assert len(campos) == 5
-    assert campos[1] == "1" and campos[2] == "TP-1234" and campos[3] == "Pipe Line" and campos[4] == "1980-01-01"
+    assert campos[1] == "1" and campos[2] == "TP-1234" and campos[3] == "Pipe Line" and campos[4] == "2012-01-01"
 
 
 def test_interno_aprueba_y_segunda_vez_409():
@@ -131,3 +135,30 @@ def test_interno_aprueba_y_segunda_vez_409():
 def test_interno_sin_token_401():
     r = requests.get(f"http://backend:8000/api/internal/profesionales/pendientes", timeout=TIMEOUT)
     assert r.status_code == 401
+
+
+@pytest.mark.lento
+def test_robot_aprueba_profesional_completo():
+    """El robot (ciclo de 60 s) aprueba un profesional con foto, tarjeta, especialidad y mayor de edad."""
+    email = correo_unico("rob")
+    assert registrar_profesional(email).status_code == 201
+
+    def puede_ingresar():
+        r = sesion().post(f"{API}/auth/ingresar", json={"email": email, "password": "Segura123"}, timeout=TIMEOUT)
+        return r.status_code == 200
+
+    assert esperar(puede_ingresar, 75)
+    assert esperar(lambda: any("activ" in m["Subject"].lower() for m in correos_para(email)), 10)
+
+
+@pytest.mark.lento
+def test_robot_no_aprueba_sin_foto():
+    """Sin foto el expediente está incompleto: tras un ciclo completo sigue pendiente."""
+    email = correo_unico("rsf")
+    assert registrar_profesional(email, con_foto=False).status_code == 201
+    time.sleep(75)
+    r = sesion().post(f"{API}/auth/ingresar", json={"email": email, "password": "Segura123"}, timeout=TIMEOUT)
+    assert r.status_code == 403
+    admin = sesion_admin()
+    lista = admin.get(f"{API}/admin/solicitudes", timeout=TIMEOUT).json()["solicitudes"]
+    assert any(s["email"] == email for s in lista)

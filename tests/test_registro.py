@@ -18,7 +18,8 @@ from conftest import (
 
 def test_registro_profesional_con_foto_queda_pendiente():
     e = correo_unico("pro")
-    r = registrar_profesional(e)
+    # Menor de edad: el robot de validación no lo aprueba y sigue pendiente.
+    r = registrar_profesional(e, fecha_nacimiento="2012-01-01")
     assert r.status_code == 201, r.text
     login = sesion().post(f"{API}/auth/ingresar", json={"email": e, "password": "Segura123"}, timeout=TIMEOUT)
     assert login.status_code == 403
@@ -74,7 +75,7 @@ def test_directorio_muestra_especialidad():
     """Un profesional aprobado aparece en el directorio con su especialidad."""
     nombre = f"Dr Directorio {uuid4().hex[:8]}"
     email = correo_unico("dir")
-    assert registrar_profesional(email, nombre=nombre, especialidad="Pediatría").status_code == 201
+    assert registrar_profesional(email, nombre=nombre, especialidad="Pediatría", fecha_nacimiento="2012-01-01").status_code == 201
     admin = sesion_admin()
     lista = admin.get(f"{API}/admin/solicitudes", timeout=TIMEOUT).json()["solicitudes"]
     id_cuenta = next(s["id"] for s in lista if s["email"] == email)
