@@ -114,3 +114,49 @@ def pacientes_con_dispositivo() -> list[int]:
         "WHERE c.rol = 'paciente' AND c.estado = 'activo' ORDER BY d.paciente_id"
     )
     return [f["paciente_id"] for f in filas]
+
+
+MAX_METRICAS = 1000
+
+
+def _iso(momento: datetime) -> str:
+    """Los DATETIME se guardan naive en UTC: se serializan con Z."""
+    return momento.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def listar_metricas(paciente_id: int, tipo: str | None, dias: int) -> list[dict]:
+    """Métricas del paciente en los últimos `dias`, más recientes primero (compartido con consultas)."""
+    desde = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=dias)
+    sql = "SELECT id, tipo, valor, unidad, medido_en FROM metricas WHERE paciente_id = %s AND medido_en >= %s"
+    params: tuple = (paciente_id, desde)
+    if tipo:
+        sql += " AND tipo = %s"
+        params += (tipo,)
+    sql += " ORDER BY medido_en DESC, id DESC LIMIT %s"
+    filas = consultar(sql, params + (MAX_METRICAS,))
+    return [
+        {
+            "id": f["id"],
+            "tipo": f["tipo"],
+            "valor": float(f["valor"]),
+            "unidad": f["unidad"],
+            "medido_en": _iso(f["medido_en"]),
+        }
+        for f in filas
+    ]
+
+
+def resumen_metricas(paciente_id: int) -> dict:
+    """Última lectura de cada tipo (None si no hay)."""
+    salida = {}
+    for tipo in TIPOS:
+        f = consultar(
+            "SELECT valor, unidad, medido_en FROM metricas WHERE paciente_id = %s AND tipo = %s "
+            "ORDER BY medido_en DESC, id DESC LIMIT 1",
+            (paciente_id, tipo),
+            uno=True,
+        )
+        salida[tipo] = (
+            {"valor": float(f["valor"]), "unidad": f["unidad"], "medido_en": _iso(f["medido_en"])} if f else None
+        )
+    return salida

@@ -8,6 +8,7 @@ from . import (
     db,
     rutas_admin,
     rutas_auth,
+    rutas_consultas,
     rutas_creditos,
     rutas_generales,
     rutas_internas,
@@ -30,6 +31,7 @@ def create_app() -> Flask:
     app.register_blueprint(rutas_referidos.bp)
     app.register_blueprint(rutas_wearables.bp)
     app.register_blueprint(rutas_creditos.bp)
+    app.register_blueprint(rutas_consultas.bp)
     app.teardown_appcontext(db.cerrar)
 
     @app.after_request

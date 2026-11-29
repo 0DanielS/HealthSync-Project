@@ -1,6 +1,6 @@
 """Vinculación de dispositivo wearable y consulta de métricas del paciente en sesión."""
 import logging
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 
 from flask import Blueprint, jsonify, request, session
 
@@ -8,12 +8,11 @@ from . import validacion
 from .api_externa import ErrorApiExterna
 from .db import confirmar, conexion, consultar, ejecutar, ejecutar_filas
 from .seguridad import rol_requerido
-from .servicios.wearables import TIPOS, sincronizar_paciente
+from .servicios.wearables import TIPOS, listar_metricas, resumen_metricas, sincronizar_paciente
 
 registro = logging.getLogger(__name__)
 bp = Blueprint("wearables", __name__, url_prefix="/api/wearables")
 
-MAX_METRICAS = 1000
 MSG_502 = "No se pudo contactar al proveedor de wearables."
 
 
@@ -105,40 +104,10 @@ def sincronizar():
 def metricas():
     tipo = validacion.opcion(request.args, "tipo", TIPOS) if "tipo" in request.args else None
     dias = validacion.entero(request.args, "dias", minimo=1, maximo=30) if "dias" in request.args else 7
-    desde = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=dias)
-    sql = "SELECT id, tipo, valor, unidad, medido_en FROM metricas WHERE paciente_id = %s AND medido_en >= %s"
-    params: tuple = (session["id_cuenta"], desde)
-    if tipo:
-        sql += " AND tipo = %s"
-        params += (tipo,)
-    sql += " ORDER BY medido_en DESC, id DESC LIMIT %s"
-    filas = consultar(sql, params + (MAX_METRICAS,))
-    return jsonify(
-        metricas=[
-            {
-                "id": f["id"],
-                "tipo": f["tipo"],
-                "valor": float(f["valor"]),
-                "unidad": f["unidad"],
-                "medido_en": _iso(f["medido_en"]),
-            }
-            for f in filas
-        ]
-    )
+    return jsonify(metricas=listar_metricas(session["id_cuenta"], tipo, dias))
 
 
 @bp.get("/resumen")
 @rol_requerido("paciente")
 def resumen():
-    salida = {}
-    for tipo in TIPOS:
-        f = consultar(
-            "SELECT valor, unidad, medido_en FROM metricas WHERE paciente_id = %s AND tipo = %s "
-            "ORDER BY medido_en DESC, id DESC LIMIT 1",
-            (session["id_cuenta"], tipo),
-            uno=True,
-        )
-        salida[tipo] = (
-            {"valor": float(f["valor"]), "unidad": f["unidad"], "medido_en": _iso(f["medido_en"])} if f else None
-        )
-    return jsonify(resumen=salida)
+    return jsonify(resumen=resumen_metricas(session["id_cuenta"]))

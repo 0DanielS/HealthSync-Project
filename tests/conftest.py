@@ -96,9 +96,38 @@ def esperar(condicion: Callable[[], bool], segundos: float) -> bool:
 
 
 def fondear(email_destino: str, monto: int) -> None:
-    """Da créditos a una cuenta de prueba transfiriéndolos desde paciente2 (no hay API de carga)."""
-    origen = ingresar("paciente2@healthsync.test", SEED_PASSWORD)
-    r = origen.post(
-        f"{API}/creditos/transferir", json={"email_destino": email_destino, "monto": monto}, timeout=TIMEOUT
-    )
-    assert r.status_code == 200, r.text
+    """Da créditos a una cuenta de prueba transfiriéndolos desde paciente2 (no hay API de carga).
+
+    Si paciente2 ya no tiene saldo (409), usa paciente1 como respaldo.
+    """
+    for origen_email in ("paciente2@healthsync.test", "paciente1@healthsync.test"):
+        origen = ingresar(origen_email, SEED_PASSWORD)
+        r = origen.post(
+            f"{API}/creditos/transferir", json={"email_destino": email_destino, "monto": monto}, timeout=TIMEOUT
+        )
+        if r.status_code != 409:
+            assert r.status_code == 200, r.text
+            return
+    raise AssertionError("ni paciente2 ni paciente1 tienen saldo suficiente para fondear")
+
+
+def profesional_activo() -> tuple[str, requests.Session]:
+    """Registra un profesional, lo aprueba con el admin y devuelve (email, sesión)."""
+    email = correo_unico("prof")
+    assert registrar_profesional(email).status_code == 201
+    admin = sesion_admin()
+    lista = admin.get(f"{API}/admin/solicitudes", timeout=TIMEOUT).json()["solicitudes"]
+    pendiente = next((x for x in lista if x["email"] == email), None)
+    if pendiente:  # si no está, el robot de validación ya lo aprobó
+        r = admin.post(f"{API}/admin/solicitudes/{pendiente['id']}/aprobar", timeout=TIMEOUT)
+        assert r.status_code in (200, 409), r.text  # 409: el robot se adelantó
+    return email, ingresar(email, "Segura123")
+
+
+def paciente_con_saldo(n: int) -> tuple[str, requests.Session]:
+    """Registra un paciente y le transfiere `n` créditos; devuelve (email, sesión)."""
+    email = correo_unico("pac")
+    assert sesion().post(f"{API}/auth/registro", json=datos_paciente(email), timeout=TIMEOUT).status_code == 201
+    if n:
+        fondear(email, n)
+    return email, ingresar(email, "Segura123")
