@@ -32,6 +32,9 @@ async function salir() {
         <li class="nav-item" v-if="sesion.usuario">
           <RouterLink class="nav-link" to="/panel">Panel</RouterLink>
         </li>
+        <li class="nav-item" v-if="sesion.usuario?.rol === 'admin'">
+          <RouterLink class="nav-link" to="/admin">Admin</RouterLink>
+        </li>
       </ul>
       <div v-if="sesion.usuario" class="d-flex align-items-center gap-3 text-white">
         <span>{{ sesion.usuario.nombre }} ({{ sesion.usuario.rol }})</span>

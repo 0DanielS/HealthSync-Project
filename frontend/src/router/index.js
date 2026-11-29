@@ -5,6 +5,7 @@ import IngresarView from "@/views/IngresarView.vue";
 import RegistroView from "@/views/RegistroView.vue";
 import PanelView from "@/views/PanelView.vue";
 import DirectorioView from "@/views/DirectorioView.vue";
+import AdminView from "@/views/AdminView.vue";
 
 const router = createRouter({
   history: createWebHistory(),
@@ -14,8 +15,7 @@ const router = createRouter({
     { path: "/registro", name: "registro", component: RegistroView },
     { path: "/directorio", name: "directorio", component: DirectorioView },
     { path: "/panel", name: "panel", component: PanelView, meta: { requiereSesion: true } },
-    // Ejemplo de ruta restringida por rol:
-    // { path: "/admin", component: AdminView, meta: { requiereSesion: true, roles: ["admin"] } },
+    { path: "/admin", name: "admin", component: AdminView, meta: { requiereSesion: true, roles: ["admin"] } },
   ],
 });
 
