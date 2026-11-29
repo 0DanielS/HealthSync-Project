@@ -42,3 +42,17 @@ def test_canje_con_100_puntos():
     esperado = (datetime.now(timezone.utc).date() + timedelta(days=30)).isoformat()
     assert r.json() == {"puntos": 0, "premium_hasta": esperado}
     assert a.get(f"{API}/referidos", timeout=TIMEOUT).json()["premium_hasta"] == esperado
+
+
+def test_registros_concurrentes_con_mismo_codigo():
+    """Varios registros simultáneos con un código: todos 201 y 10 puntos por cada uno (sin deadlock)."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    a = nuevo_paciente()
+    codigo = a.get(f"{API}/referidos", timeout=TIMEOUT).json()["codigo"]
+    with ThreadPoolExecutor(max_workers=5) as pool:
+        estados = list(
+            pool.map(lambda _: registrar(correo_unico("c"), codigo_referido=codigo).status_code, range(5))
+        )
+    assert estados == [201] * 5
+    assert a.get(f"{API}/referidos", timeout=TIMEOUT).json()["puntos"] == 50

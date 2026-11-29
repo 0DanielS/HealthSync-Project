@@ -54,6 +54,10 @@ def registro():
     nombre_foto = archivos.guardar_imagen(foto) if foto and foto.filename else None
 
     try:
+        if referidor is not None:
+            # Bloqueo exclusivo del referidor antes del INSERT: la FK referido_por toma un lock
+            # compartido y, junto al UPDATE de puntos, dos registros simultáneos se interbloquearían.
+            consultar("SELECT id FROM cuentas WHERE id = %s FOR UPDATE", (referidor,), uno=True)
         id_cuenta = ejecutar(
             "INSERT INTO cuentas (nombre, email, password_hash, rol, estado, fecha_nacimiento, referido_por)"
             " VALUES (%s, %s, %s, %s, 'pendiente', %s, %s)",
