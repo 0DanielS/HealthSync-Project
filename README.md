@@ -100,7 +100,7 @@ Volúmenes: `db-datos` (datos de MySQL) y `archivos` (fotos de tarjetas profesio
 
 ### Resumen de endpoints
 
-Todas las rutas cuelgan de `/api`. "Sesión" significa cualquier usuario con sesión iniciada; los demás roles se comprueban en el servidor. Toda ruta con un id comprueba además que el recurso pertenezca a quien la llama.
+Todas las rutas cuelgan de `/api`. "Sesión" significa cualquier usuario con sesión iniciada; los demás roles se comprueban en el servidor. Toda ruta con un id comprueba además que el recurso pertenezca a quien la llama, salvo las rutas de administración, que actúan sobre cualquier id por diseño.
 
 | Método y ruta | Quién | Para qué |
 |---|---|---|

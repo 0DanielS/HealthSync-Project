@@ -16,8 +16,9 @@ Siga `GUIA_AUDITOR.md` y el `README.md`. Resumen, desde la raíz del proyecto:
 
 ```bash
 cp .env.example .env              # Windows PowerShell: Copy-Item .env.example .env
-docker compose up --build        # en primer plano, con logs; o bien en segundo plano:
-docker compose up --build -d     # y luego: docker compose ps
+# primer plano (con logs, bloquea la terminal): docker compose up --build
+docker compose up --build -d
+docker compose ps
 ```
 
 `CASO=healthsync` ya viene en `.env.example`. Pasos adicionales: ninguno.
