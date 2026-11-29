@@ -4,6 +4,8 @@ from functools import wraps
 from flask import abort, session
 from werkzeug.security import check_password_hash, generate_password_hash
 
+from .db import consultar
+
 
 def hash_password(password: str) -> str:
     """Hash con sal y costo (scrypt por defecto en Werkzeug); MD5 se rompe en segundos."""
@@ -38,6 +40,17 @@ def login_requerido(vista):
         return vista(*args, **kwargs)
 
     return envoltura
+
+
+def cuenta_activa_requerida() -> dict:
+    """La sesión puede seguir viva tras suspender la cuenta: se revalida el estado en la BD.
+
+    Devuelve la fila fresca de la cuenta; aborta 403 si no está activa.
+    """
+    fila = consultar("SELECT id, nombre, email, rol, estado FROM cuentas WHERE id = %s", (session["id_cuenta"],), uno=True)
+    if not fila or fila["estado"] != "activo":
+        abort(403, description="La cuenta no está activa.")
+    return fila
 
 
 def rol_requerido(*roles):

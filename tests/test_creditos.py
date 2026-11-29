@@ -3,6 +3,7 @@
 Consumo de paciente2 por corrida completa: 5 + 5 + 10 = 20 créditos.
 """
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
 
 from conftest import API, SEED_PASSWORD, TIMEOUT, correo_unico, datos_paciente, fondear, ingresar, registrar_profesional, sesion
 
@@ -44,7 +45,8 @@ def test_transferencia_ok():
     assert rx["movimientos"][0]["tipo"] == "transferencia_recibida" and rx["movimientos"][0]["monto"] == 5
     assert ro["movimientos"][0]["contraparte"] == "Paciente de Prueba"
     assert rx["movimientos"][0]["contraparte"] == "Paciente Dos"
-    assert rx["movimientos"][0]["creado_en"].endswith("Z")
+    creado = datetime.fromisoformat(rx["movimientos"][0]["creado_en"].replace("Z", "+00:00"))
+    assert abs((datetime.now(timezone.utc) - creado).total_seconds()) < 60
 
 
 def test_transferencia_montos_invalidos():

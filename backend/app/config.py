@@ -24,6 +24,8 @@ def parametros_db() -> dict:
         "password": os.environ.get("MYSQL_ROOT_PASSWORD", "root"),
         "database": os.environ.get("MYSQL_DATABASE", "app"),
         "connection_timeout": 5,
+        # Los TIMESTAMP se leen en UTC sin depender de la zona del servidor MySQL.
+        "time_zone": "+00:00",
     }
 
 

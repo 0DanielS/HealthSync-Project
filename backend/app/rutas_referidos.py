@@ -1,10 +1,10 @@
 """Código de referido, puntos y canje por meses premium."""
 from datetime import datetime, timedelta, timezone
 
-from flask import Blueprint, abort, jsonify, session
+from flask import Blueprint, jsonify, session
 
 from .db import conexion, confirmar, consultar, ejecutar_filas
-from .seguridad import login_requerido
+from .seguridad import cuenta_activa_requerida, login_requerido
 
 bp = Blueprint("referidos", __name__, url_prefix="/api/referidos")
 
@@ -12,17 +12,10 @@ PUNTOS_CANJE = 100
 DIAS_PREMIUM = 30
 
 
-def _activo_requerido() -> None:
-    """La sesión puede seguir viva tras suspender la cuenta: se revalida el estado."""
-    fila = consultar("SELECT estado FROM cuentas WHERE id = %s", (session["id_cuenta"],), uno=True)
-    if not fila or fila["estado"] != "activo":
-        abort(403, description="La cuenta no está activa.")
-
-
 @bp.get("")
 @login_requerido
 def resumen():
-    _activo_requerido()
+    cuenta_activa_requerida()
     cuenta = consultar(
         "SELECT codigo_referido, puntos, premium_hasta FROM cuentas WHERE id = %s", (session["id_cuenta"],), uno=True
     )
@@ -41,7 +34,7 @@ def resumen():
 @bp.post("/canjear")
 @login_requerido
 def canjear():
-    _activo_requerido()
+    cuenta_activa_requerida()
     try:
         # FOR UPDATE serializa canjes simultáneos de la misma cuenta.
         cuenta = consultar(
