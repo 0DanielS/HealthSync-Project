@@ -128,14 +128,39 @@ def test_alertas_requieren_paciente():
 def test_evaluables_formato():
     _, pac = paciente_con_saldo(0)
     vincular(pac)
-    alerta_id = crear_alerta(pac, umbral=120).json()["alerta"]["id"]
+    # mayor 100000 nunca dispara, así que la línea siempre está presente.
+    alerta_id = crear_alerta(pac, umbral=100000).json()["alerta"]["id"]
     ultima = metricas_de(pac, "heart-rate")[0]
-    linea = evaluable(alerta_id)
-    # Si el robot ya disparó la alerta, el backend la omite de evaluables.
-    if linea is None:
-        assert len(disparos(pac, alerta_id)) == 1
-    else:
-        assert linea == ("mayor", 120.0, ultima["id"], ultima["valor"])
+    assert evaluable(alerta_id) == ("mayor", 100000.0, ultima["id"], ultima["valor"])
+    r = interno("GET", "/internal/alertas/evaluables")
+    assert f"{alerta_id}|mayor|100000.00|{ultima['id']}|{ultima['valor']:.2f}" in r.text.splitlines()
+
+
+def test_paciente_sin_metricas_no_es_evaluable():
+    _, pac = paciente_con_saldo(0)
+    alerta_id = crear_alerta(pac, umbral=100000).json()["alerta"]["id"]
+    assert evaluable(alerta_id) is None
+
+
+@pytest.mark.parametrize("operador", ["mayor", "menor"])
+def test_comparacion_estricta_409(operador):
+    _, pac = paciente_con_saldo(0)
+    vincular(pac)
+    ultima = metricas_de(pac, "heart-rate")[0]
+    alerta_id = crear_alerta(pac, operador=operador, umbral=ultima["valor"]).json()["alerta"]["id"]
+    r = disparar(alerta_id, ultima["id"])
+    assert r.status_code == 409 and r.text == "no cumple"
+    assert disparos(pac, alerta_id) == []
+
+
+def test_operador_menor_dispara():
+    email, pac = paciente_con_saldo(0)
+    vincular(pac)
+    alerta_id = crear_alerta(pac, operador="menor", umbral=100000).json()["alerta"]["id"]
+    r = disparar(alerta_id, ultima_metrica(pac))
+    assert r.status_code == 200 and r.text in ("disparada", "ya registrada")
+    assert len(disparos(pac, alerta_id)) == 1
+    assert esperar(lambda: len(correos_alerta(email)) >= 1, 5)
 
 
 def test_disparo_interno_idempotente():
@@ -219,6 +244,55 @@ def test_profesional_vinculado_recibe_correo():
     assert disparar(alerta_id, metrica_id).status_code == 200
     assert esperar(lambda: len(correos_alerta(prof_email)) >= 1, 5)
     assert len(correos_alerta(prof_email)) == 1
+
+
+def _escenario_profesional(notificar: bool = True):
+    """Paciente con cita confirmada, dispositivo importado y alerta mayor 0; devuelve datos para disparar."""
+    pac_email, pac = paciente_con_saldo(TARIFA)
+    prof_email, prof = profesional_activo()
+    prof_id = prof.get(f"{API}/auth/yo", timeout=TIMEOUT).json()["usuario"]["id"]
+    cita_id = cita_confirmada(pac, prof)
+    vincular(pac)
+    extra = {"notificar_profesional": True, "profesional_id": prof_id} if notificar else {}
+    alerta_id = crear_alerta(pac, **extra).json()["alerta"]["id"]
+    return pac_email, pac, prof_email, prof_id, cita_id, alerta_id
+
+
+def test_sin_notificar_profesional_no_recibe_correo():
+    pac_email, pac, prof_email, _, _, alerta_id = _escenario_profesional(notificar=False)
+    assert disparar(alerta_id, ultima_metrica(pac)).status_code == 200
+    assert esperar(lambda: len(correos_alerta(pac_email)) >= 1, 5)
+    assert correos_alerta(prof_email) == []
+
+
+def test_disparo_repetido_no_reenvia_al_profesional():
+    pac_email, pac, prof_email, _, _, alerta_id = _escenario_profesional()
+    metrica_id = ultima_metrica(pac)
+    assert disparar(alerta_id, metrica_id).status_code == 200
+    assert disparar(alerta_id, metrica_id).text == "ya registrada"
+    assert esperar(lambda: len(correos_alerta(prof_email)) >= 1, 5)
+    assert len(correos_alerta(prof_email)) == 1 and len(correos_alerta(pac_email)) == 1
+
+
+def test_cita_cancelada_corta_correo_al_profesional():
+    pac_email, pac, prof_email, _, cita_id, alerta_id = _escenario_profesional()
+    assert pac.post(f"{API}/consultas/citas/{cita_id}/cancelar", timeout=TIMEOUT).status_code == 200
+    assert pac.get(f"{API}/alertas/profesionales-vinculados", timeout=TIMEOUT).json()["profesionales"] == []
+    r = disparar(alerta_id, ultima_metrica(pac))
+    assert r.status_code == 200 and r.text in ("disparada", "ya registrada")
+    assert esperar(lambda: len(correos_alerta(pac_email)) >= 1, 5)
+    assert len(correos_alerta(pac_email)) == 1
+    assert correos_alerta(prof_email) == []
+
+
+def test_cita_cancelada_rechaza_profesional_id():
+    _, pac = paciente_con_saldo(TARIFA)
+    _, prof = profesional_activo()
+    prof_id = prof.get(f"{API}/auth/yo", timeout=TIMEOUT).json()["usuario"]["id"]
+    cita_id = cita_confirmada(pac, prof)
+    assert pac.post(f"{API}/consultas/citas/{cita_id}/cancelar", timeout=TIMEOUT).status_code == 200
+    assert crear_alerta(pac, notificar_profesional=True, profesional_id=prof_id).status_code == 400
+    assert pac.get(f"{API}/alertas/profesionales-vinculados", timeout=TIMEOUT).json()["profesionales"] == []
 
 
 @pytest.mark.lento

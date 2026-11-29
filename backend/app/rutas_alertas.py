@@ -6,6 +6,7 @@ from flask import Blueprint, abort, jsonify, session
 from . import validacion
 from .db import confirmar, consultar, ejecutar, ejecutar_filas
 from .seguridad import cuenta_activa_requerida, rol_requerido
+from .servicios.alertas import profesional_vinculado
 from .servicios.wearables import TIPOS
 
 bp = Blueprint("alertas", __name__, url_prefix="/api/alertas")
@@ -60,7 +61,7 @@ def crear():
     profesional_id = None
     if notificar:
         profesional_id = validacion.entero(datos, "profesional_id", minimo=1, maximo=2**63 - 1)
-        if not _vinculado(session["id_cuenta"], profesional_id):
+        if not profesional_vinculado(session["id_cuenta"], profesional_id):
             abort(400, description="El profesional no tiene una cita vigente con usted.")
     nuevo_id = ejecutar(
         "INSERT INTO alertas (paciente_id, tipo, operador, umbral, notificar_profesional, profesional_id) "
@@ -131,13 +132,3 @@ def profesionales_vinculados():
     )
     return jsonify(profesionales=[{"id": f["id"], "nombre": f["nombre"]} for f in filas])
 
-
-def _vinculado(paciente_id: int, profesional_id: int) -> bool:
-    return bool(
-        consultar(
-            "SELECT 1 AS x FROM citas WHERE paciente_id = %s AND profesional_id = %s "
-            "AND estado IN ('confirmada', 'completada') LIMIT 1",
-            (paciente_id, profesional_id),
-            uno=True,
-        )
-    )

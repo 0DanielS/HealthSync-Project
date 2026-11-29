@@ -30,6 +30,18 @@ def _cumple(operador: str, umbral: Decimal, valor: Decimal) -> bool:
     return valor > umbral if operador == "mayor" else valor < umbral
 
 
+def profesional_vinculado(paciente_id: int, profesional_id: int) -> bool:
+    """Hay una cita confirmada o completada entre ambos (compartido por la ruta y el envío)."""
+    return bool(
+        consultar(
+            "SELECT 1 AS x FROM citas WHERE paciente_id = %s AND profesional_id = %s "
+            "AND estado IN ('confirmada', 'completada') LIMIT 1",
+            (paciente_id, profesional_id),
+            uno=True,
+        )
+    )
+
+
 def evaluables() -> list[tuple]:
     """Una fila por alerta activa de paciente activo con su última métrica del mismo tipo.
 
@@ -112,14 +124,20 @@ def _notificar(alerta: dict, metrica: dict) -> None:
         asunto,
         f"Hola {alerta['nombre_paciente']},\n\nSe disparó una de tus alertas.\n{detalle}",
     )
-    if alerta["notificar_profesional"] and alerta["profesional_id"] is not None:
+    # El vínculo se revalida al enviar: si el paciente canceló la cita, el profesional ya no debe enterarse.
+    if (
+        alerta["notificar_profesional"]
+        and alerta["profesional_id"] is not None
+        and profesional_vinculado(alerta["paciente_id"], alerta["profesional_id"])
+    ):
         profesional = consultar(
             "SELECT email, nombre FROM cuentas WHERE id = %s AND rol = 'profesional' AND estado = 'activo'",
             (alerta["profesional_id"],),
             uno=True,
         )
         if profesional:
-            # Al profesional solo se le dice el nombre del paciente, nada más de su perfil.
+            # R19: el paciente activó notificar_profesional y la alerta no sirve sin la lectura; por eso
+            # el correo lleva tipo, condición, valor y hora (UTC) más el nombre del paciente, nada más.
             enviar(
                 profesional["email"],
                 f"Alerta de salud de su paciente {alerta['nombre_paciente']}: {tipo}",
