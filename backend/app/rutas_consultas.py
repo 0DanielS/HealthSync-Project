@@ -192,6 +192,10 @@ def reservar():
             abort(404, description="Franja no encontrada.")
         if franja["estado"] != "libre" or franja["inicio"] <= _ahora():
             abort(409, description="La franja ya no está disponible.")
+        # Se bloquean paciente y profesional en orden de id: el INSERT de la cita y del movimiento
+        # toma bloqueos FK sobre la cuenta del profesional y chocaría con una transferencia concurrente.
+        creditos.bloquear([paciente_id, franja["profesional_id"]])
+        # Estado y tarifa se leen tras el bloqueo para no usar valores obsoletos.
         prof = consultar(
             "SELECT c.nombre, c.email, c.estado, COALESCE(p.tarifa, 20) AS tarifa FROM cuentas c "
             "LEFT JOIN perfiles_profesionales p ON p.cuenta_id = c.id WHERE c.id = %s",
@@ -200,7 +204,6 @@ def reservar():
         )
         if not prof or prof["estado"] != "activo":
             abort(409, description="El profesional no está disponible.")
-        creditos.bloquear([paciente_id])
         tarifa = prof["tarifa"]  # se congela en la cita; cambios posteriores de tarifa no la afectan
         cita_id = ejecutar(
             "INSERT INTO citas (franja_id, paciente_id, profesional_id, inicio_cita, fin_cita, costo, estado, "
@@ -255,7 +258,7 @@ def cancelar(cita_id: int):
             abort(409, description="Solo se cancelan citas confirmadas.")
         if cita["inicio_cita"] <= _ahora():
             abort(409, description="La cita ya comenzó.")
-        creditos.bloquear([yo])
+        creditos.bloquear([yo, cita["profesional_id"]])  # orden de id, igual que reservar
         if cita["costo"] > 0:  # mover() trata 0 filas afectadas como saldo insuficiente
             creditos.mover(yo, cita["costo"], "reembolso", contraparte_id=cita["profesional_id"], cita_id=cita_id)
         # franja_id = NULL libera el UNIQUE de citas.franja_id para que la franja se reserve de nuevo.
