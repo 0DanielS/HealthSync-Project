@@ -157,7 +157,7 @@ watch(dias, cargarMetricas);
       </dl>
 
       <!-- Paciente -->
-      <section v-if="esPaciente && confirmada" class="mb-4" aria-labelledby="titulo-acciones">
+      <section v-if="esPaciente && cita.estado !== 'cancelada'" class="mb-4" aria-labelledby="titulo-acciones">
         <h2 id="titulo-acciones" class="h5">Mis opciones</h2>
         <div class="d-flex flex-wrap gap-2 mb-2">
           <button class="btn btn-outline-secondary btn-sm" :disabled="procesando" @click="cambiarConsentimiento">

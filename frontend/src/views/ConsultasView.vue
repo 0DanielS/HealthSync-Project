@@ -96,7 +96,7 @@ async function crearFranja() {
   }
   const fecha = new Date(inicio.value);
   // Solo UX: el backend vuelve a validar minuto 0/30 y futuro.
-  if (Number.isNaN(fecha.getTime()) || (fecha.getMinutes() !== 0 && fecha.getMinutes() !== 30)) {
+  if (Number.isNaN(fecha.getTime()) || (fecha.getUTCMinutes() !== 0 && fecha.getUTCMinutes() !== 30) || fecha.getUTCSeconds() !== 0) {
     error.value = "La hora debe terminar en :00 o :30.";
     return;
   }

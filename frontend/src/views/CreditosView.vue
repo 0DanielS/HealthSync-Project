@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onMounted, ref } from "vue";
 import { api } from "@/api";
-import { fechaLocal } from "@/formato";
+import { fechaLocal, fechaSoloDia } from "@/formato";
 
 const ETIQUETAS_MOVIMIENTO = {
   semilla: "Saldo inicial",
@@ -65,7 +65,7 @@ async function transferir() {
       cuerpo: { email_destino: emailDestino.value.trim(), monto: valor },
     });
     saldo.value = datos.saldo;
-    mensaje.value = `Transferiste ${valor} créditos.`;
+    mensaje.value = `Transferiste ${valor} ${valor === 1 ? "crédito" : "créditos"}.`;
     emailDestino.value = "";
     monto.value = 1;
   } catch (e) {
@@ -198,7 +198,7 @@ onMounted(async () => {
             </div>
             <p v-if="copiado" class="small text-secondary" role="status">{{ copiado }}</p>
             <p class="mb-1">Puntos: <strong>{{ referidos.puntos }}</strong> (100 puntos = 1 mes premium)</p>
-            <p class="mb-2">Premium hasta: {{ referidos.premium_hasta ? fechaLocal(referidos.premium_hasta) : "sin premium" }}</p>
+            <p class="mb-2">Premium hasta: {{ referidos.premium_hasta ? fechaSoloDia(referidos.premium_hasta) : "sin premium" }}</p>
             <button class="btn btn-dark btn-sm" :disabled="procesando || referidos.puntos < 100" @click="canjear">Canjear 100 puntos</button>
           </template>
         </div>

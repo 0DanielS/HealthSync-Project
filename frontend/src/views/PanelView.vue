@@ -48,10 +48,10 @@ async function probarApiExterna() {
 
     <h2 class="h5 mt-4">Accesos</h2>
     <div class="d-flex flex-wrap gap-2">
-      <RouterLink v-if="sesion.usuario.rol === 'paciente'" class="btn btn-outline-primary btn-sm" to="/wearables">Wearables</RouterLink>
-      <RouterLink v-if="sesion.usuario.rol === 'paciente'" class="btn btn-outline-primary btn-sm" to="/alertas">Alertas</RouterLink>
-      <RouterLink v-if="sesion.usuario.rol === 'paciente' || sesion.usuario.rol === 'profesional'" class="btn btn-outline-primary btn-sm" to="/consultas">Consultas</RouterLink>
-      <RouterLink v-if="sesion.usuario.rol === 'admin'" class="btn btn-outline-primary btn-sm" to="/admin">Solicitudes</RouterLink>
+      <RouterLink v-if="sesion.usuario?.rol === 'paciente'" class="btn btn-outline-primary btn-sm" to="/wearables">Wearables</RouterLink>
+      <RouterLink v-if="sesion.usuario?.rol === 'paciente'" class="btn btn-outline-primary btn-sm" to="/alertas">Alertas</RouterLink>
+      <RouterLink v-if="sesion.usuario?.rol === 'paciente' || sesion.usuario?.rol === 'profesional'" class="btn btn-outline-primary btn-sm" to="/consultas">Consultas</RouterLink>
+      <RouterLink v-if="sesion.usuario?.rol === 'admin'" class="btn btn-outline-primary btn-sm" to="/admin">Solicitudes</RouterLink>
       <RouterLink class="btn btn-outline-primary btn-sm" to="/creditos">Créditos</RouterLink>
     </div>
 
