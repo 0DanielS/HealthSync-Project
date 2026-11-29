@@ -46,6 +46,15 @@ async function probarApiExterna() {
     <h1 class="h3">Panel</h1>
     <p v-if="cuenta">Bienvenido, <span>{{ cuenta.nombre }}</span>. Rol: <strong>{{ cuenta.rol }}</strong>.</p>
 
+    <h2 class="h5 mt-4">Accesos</h2>
+    <div class="d-flex flex-wrap gap-2">
+      <RouterLink v-if="sesion.usuario.rol === 'paciente'" class="btn btn-outline-primary btn-sm" to="/wearables">Wearables</RouterLink>
+      <RouterLink v-if="sesion.usuario.rol === 'paciente'" class="btn btn-outline-primary btn-sm" to="/alertas">Alertas</RouterLink>
+      <RouterLink v-if="sesion.usuario.rol === 'paciente' || sesion.usuario.rol === 'profesional'" class="btn btn-outline-primary btn-sm" to="/consultas">Consultas</RouterLink>
+      <RouterLink v-if="sesion.usuario.rol === 'admin'" class="btn btn-outline-primary btn-sm" to="/admin">Solicitudes</RouterLink>
+      <RouterLink class="btn btn-outline-primary btn-sm" to="/creditos">Créditos</RouterLink>
+    </div>
+
     <h2 class="h5 mt-4">Mi perfil</h2>
     <form class="d-flex gap-2 mb-3" @submit.prevent="guardarPerfil">
       <input v-model="nombre" class="form-control" />

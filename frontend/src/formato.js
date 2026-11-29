@@ -18,3 +18,15 @@ export const ETIQUETAS_OPERADOR = {
   mayor: "mayor que",
   menor: "menor que",
 };
+
+export const ETIQUETAS_ESTADO_CITA = {
+  confirmada: "Confirmada",
+  completada: "Completada",
+  cancelada: "Cancelada",
+};
+
+export const CLASES_ESTADO_CITA = {
+  confirmada: "text-bg-primary",
+  completada: "text-bg-success",
+  cancelada: "text-bg-secondary",
+};

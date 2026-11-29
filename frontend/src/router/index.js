@@ -8,6 +8,9 @@ import DirectorioView from "@/views/DirectorioView.vue";
 import AdminView from "@/views/AdminView.vue";
 import WearablesView from "@/views/WearablesView.vue";
 import AlertasView from "@/views/AlertasView.vue";
+import ConsultasView from "@/views/ConsultasView.vue";
+import CitaView from "@/views/CitaView.vue";
+import CreditosView from "@/views/CreditosView.vue";
 
 const router = createRouter({
   history: createWebHistory(),
@@ -19,6 +22,9 @@ const router = createRouter({
     { path: "/panel", name: "panel", component: PanelView, meta: { requiereSesion: true } },
     { path: "/wearables", name: "wearables", component: WearablesView, meta: { requiereSesion: true, roles: ["paciente"] } },
     { path: "/alertas", name: "alertas", component: AlertasView, meta: { requiereSesion: true, roles: ["paciente"] } },
+    { path: "/consultas", name: "consultas", component: ConsultasView, meta: { requiereSesion: true, roles: ["paciente", "profesional"] } },
+    { path: "/citas/:id", name: "cita", component: CitaView, meta: { requiereSesion: true, roles: ["paciente", "profesional"] } },
+    { path: "/creditos", name: "creditos", component: CreditosView, meta: { requiereSesion: true } },
     { path: "/admin", name: "admin", component: AdminView, meta: { requiereSesion: true, roles: ["admin"] } },
   ],
 });
