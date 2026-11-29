@@ -133,8 +133,8 @@ onMounted(async () => {
               <strong>{{ dispositivo.proveedor }}</strong> ({{ dispositivo.identificador }})
             </p>
             <p class="text-secondary small mb-3">
-              Vinculado: {{ fechaLocal(dispositivo.vinculado_en) }}. Última sincronización:
-              {{ dispositivo.ultima_sincronizacion ? fechaLocal(dispositivo.ultima_sincronizacion) : "nunca" }}.
+              Vinculado: {{ fechaLocal(dispositivo.vinculado_en) }} · Última sincronización:
+              {{ dispositivo.ultima_sincronizacion ? fechaLocal(dispositivo.ultima_sincronizacion) : "nunca" }}
             </p>
             <button class="btn btn-primary me-2" :disabled="procesando" @click="sincronizar">Sincronizar</button>
             <button class="btn btn-outline-danger" :disabled="procesando" @click="desvincular">Desvincular</button>

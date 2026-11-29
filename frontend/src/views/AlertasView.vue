@@ -33,12 +33,22 @@ async function cargarProfesionales() {
 
 // El refresco periódico omite el tick si la petición anterior sigue en vuelo.
 let disparosEnVuelo = false;
+let temporizador = null;
+let montado = true;
+
+function detenerRefresco() {
+  if (temporizador) clearInterval(temporizador);
+  temporizador = null;
+}
+
 async function cargarDisparos() {
-  if (disparosEnVuelo) return;
+  if (disparosEnVuelo || !montado) return;
   disparosEnVuelo = true;
   try {
     disparos.value = (await api("/alertas/disparos")).disparos;
   } catch (e) {
+    // Sin sesión no tiene sentido seguir consultando cada 10 s.
+    if (e.estado === 401) detenerRefresco();
     error.value = e.message;
   } finally {
     disparosEnVuelo = false;
@@ -122,9 +132,10 @@ async function borrar(alerta) {
   }
 }
 
-let temporizador = null;
-
 onMounted(async () => {
+  // El intervalo se crea antes del await: si la vista se desmonta durante la
+  // carga inicial, onUnmounted ya puede limpiarlo.
+  temporizador = setInterval(cargarDisparos, 10000);
   try {
     await Promise.all([cargarAlertas(), cargarProfesionales(), cargarDisparos()]);
   } catch (e) {
@@ -132,11 +143,11 @@ onMounted(async () => {
   } finally {
     cargando.value = false;
   }
-  temporizador = setInterval(cargarDisparos, 10000);
 });
 
 onUnmounted(() => {
-  if (temporizador) clearInterval(temporizador);
+  montado = false;
+  detenerRefresco();
 });
 </script>
 
