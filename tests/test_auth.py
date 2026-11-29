@@ -3,7 +3,7 @@ from uuid import uuid4
 
 import requests
 
-from conftest import API, SEED_PASSWORD, TIMEOUT, correo_unico, datos_paciente, sesion
+from conftest import API, SEED_PASSWORD, TIMEOUT, correo_unico, datos_paciente, sesion, sesion_admin
 
 
 def registrar(email: str, **extra) -> requests.Response:
@@ -52,3 +52,8 @@ def test_email_normalizado():
 def test_cuenta_semilla_ingresa_con_hash_nuevo():
     # Comprueba que el seed guarda con hash_password y el login lo verifica.
     assert ingresar_status("paciente1@healthsync.test", SEED_PASSWORD) == 200
+
+
+def test_sesion_admin_abre_sesion_de_admin():
+    r = sesion_admin().get(f"{API}/auth/yo", timeout=TIMEOUT)
+    assert r.status_code == 200 and r.json()["usuario"]["rol"] == "admin"

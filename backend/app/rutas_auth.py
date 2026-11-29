@@ -3,8 +3,10 @@ from datetime import date
 
 from flask import Blueprint, abort, current_app, jsonify, request, session
 
+from mysql.connector.errors import IntegrityError
+
 from . import correo, validacion
-from .db import confirmar, consultar, ejecutar
+from .db import conexion, confirmar, consultar, ejecutar
 from .seguridad import datos_publicos, hash_password, login_requerido, usuario_actual, verificar_password
 
 bp = Blueprint("auth", __name__, url_prefix="/api/auth")
@@ -32,12 +34,19 @@ def registro():
         return jsonify(error="El correo ya está registrado."), 409
 
     estado = "pendiente" if roles[rol].get("requiere_aprobacion") else "activo"
-    ejecutar(
-        "INSERT INTO cuentas (nombre, email, password_hash, rol, estado, fecha_nacimiento)"
-        " VALUES (%s, %s, %s, %s, %s, %s)",
-        (nombre, email, hash_password(password), rol, estado, fecha_nacimiento),
-    )
-    confirmar()
+    try:
+        ejecutar(
+            "INSERT INTO cuentas (nombre, email, password_hash, rol, estado, fecha_nacimiento)"
+            " VALUES (%s, %s, %s, %s, %s, %s)",
+            (nombre, email, hash_password(password), rol, estado, fecha_nacimiento),
+        )
+        confirmar()
+    except IntegrityError as error:
+        # Carrera: otro registro con el mismo correo entró entre la consulta y el INSERT.
+        conexion().rollback()
+        if error.errno != 1062:
+            raise
+        return jsonify(error="El correo ya está registrado."), 409
 
     texto = (
         "Su cuenta fue creada y quedó pendiente de aprobación."

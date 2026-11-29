@@ -40,7 +40,7 @@ def sesion() -> requests.Session:
 
 def ingresar(email: str, password: str) -> requests.Session:
     s = sesion()
-    r = s.post(f"{API}/login", json={"email": email, "password": password}, timeout=TIMEOUT)
+    r = s.post(f"{API}/auth/ingresar", json={"email": email, "password": password}, timeout=TIMEOUT)
     assert r.status_code == 200, r.text
     return s
 
