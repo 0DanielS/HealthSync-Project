@@ -38,6 +38,33 @@ def crear_cuenta(cursor, nombre: str, email: str, password: str, rol: str) -> bo
     return True
 
 
+def sembrar_saldos(cursor, caso: dict) -> int:
+    """Da el saldo inicial a las cuentas de prueba con `saldo`, una sola vez.
+
+    La marca de idempotencia es el movimiento `semilla`: si ya existe, no se
+    vuelve a acreditar en reinicios. Saldo y movimiento van en la misma transacción.
+    """
+    sembradas = 0
+    for cuenta in caso.get("cuentas_prueba", []):
+        saldo = cuenta.get("saldo")
+        if not saldo:
+            continue
+        cursor.execute("SELECT id FROM cuentas WHERE email = %s", (cuenta["email"].lower(),))
+        fila = cursor.fetchone()
+        if not fila:
+            continue
+        cuenta_id = fila[0]
+        cursor.execute("SELECT 1 FROM movimientos WHERE cuenta_id = %s AND tipo = 'semilla' LIMIT 1", (cuenta_id,))
+        if cursor.fetchone():
+            continue
+        cursor.execute("UPDATE cuentas SET saldo = saldo + %s WHERE id = %s", (saldo, cuenta_id))
+        cursor.execute(
+            "INSERT INTO movimientos (cuenta_id, tipo, monto) VALUES (%s, 'semilla', %s)", (cuenta_id, saldo)
+        )
+        sembradas += 1
+    return sembradas
+
+
 def main() -> int:
     caso = cargar_caso()
     seed_password = os.environ.get("SEED_PASSWORD", "prueba123")
@@ -56,10 +83,15 @@ def main() -> int:
         for cuenta in caso.get("cuentas_prueba", []):
             creadas += crear_cuenta(cursor, cuenta["nombre"], cuenta["email"], seed_password, cuenta["rol"])
 
+        sembradas = sembrar_saldos(cursor, caso)
+
         # TODO (cada grupo): datos semilla de sus módulos.
 
         conn.commit()
-        print(f"[seed] Caso '{caso['clave']}': {creadas} cuenta(s) nueva(s).", flush=True)
+        print(
+            f"[seed] Caso '{caso['clave']}': {creadas} cuenta(s) nueva(s), {sembradas} saldo(s) sembrado(s).",
+            flush=True,
+        )
         return 0
     except Exception:
         conn.rollback()

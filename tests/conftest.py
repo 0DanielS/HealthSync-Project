@@ -93,3 +93,12 @@ def esperar(condicion: Callable[[], bool], segundos: float) -> bool:
             return True
         time.sleep(0.5)
     return bool(condicion())
+
+
+def fondear(email_destino: str, monto: int) -> None:
+    """Da créditos a una cuenta de prueba transfiriéndolos desde paciente2 (no hay API de carga)."""
+    origen = ingresar("paciente2@healthsync.test", SEED_PASSWORD)
+    r = origen.post(
+        f"{API}/creditos/transferir", json={"email_destino": email_destino, "monto": monto}, timeout=TIMEOUT
+    )
+    assert r.status_code == 200, r.text
