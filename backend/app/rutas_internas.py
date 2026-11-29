@@ -9,6 +9,7 @@ import logging
 from flask import Blueprint, Response, abort, current_app, request
 
 from .db import confirmar, conexion, consultar
+from .servicios import alertas
 from .servicios.cuentas import activar_cuenta
 from .servicios.wearables import pacientes_con_dispositivo, sincronizar_paciente
 
@@ -79,3 +80,28 @@ def sincronizar_wearables():
             conexion().rollback()
             registro.exception("Falla la sincronización del paciente %s", paciente_id)
     return Response(f"ok {correctos}", mimetype="text/plain")
+
+
+@bp.get("/alertas/evaluables")
+def alertas_evaluables():
+    """Una línea por alerta activa: alerta_id|operador|umbral|metrica_id|valor (decimales planos)."""
+    lineas = [
+        f"{alerta_id}|{operador}|{umbral:.2f}|{metrica_id}|{valor:.2f}"
+        for alerta_id, operador, umbral, metrica_id, valor in alertas.evaluables()
+    ]
+    return Response("\n".join(lineas) + ("\n" if lineas else ""), mimetype="text/plain")
+
+
+def _id_positivo(campo: str) -> int | None:
+    texto = request.form.get(campo, "")
+    return int(texto) if texto.isascii() and texto.isdigit() and len(texto) <= 18 and int(texto) > 0 else None
+
+
+@bp.post("/alertas/disparar")
+def alertas_disparar():
+    """Registra el disparo de una alerta con una métrica; es idempotente y revalida la condición."""
+    alerta_id, metrica_id = _id_positivo("alerta_id"), _id_positivo("metrica_id")
+    if alerta_id is None or metrica_id is None:
+        return Response("ids inválidos", status=400, mimetype="text/plain")
+    resultado = alertas.registrar_disparo(alerta_id, metrica_id)
+    return Response(resultado, status=409 if resultado == alertas.NO_CUMPLE else 200, mimetype="text/plain")

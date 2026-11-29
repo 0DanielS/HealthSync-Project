@@ -7,6 +7,7 @@ from werkzeug.exceptions import HTTPException
 from . import (
     db,
     rutas_admin,
+    rutas_alertas,
     rutas_auth,
     rutas_consultas,
     rutas_creditos,
@@ -32,6 +33,7 @@ def create_app() -> Flask:
     app.register_blueprint(rutas_wearables.bp)
     app.register_blueprint(rutas_creditos.bp)
     app.register_blueprint(rutas_consultas.bp)
+    app.register_blueprint(rutas_alertas.bp)
     app.teardown_appcontext(db.cerrar)
 
     @app.after_request
