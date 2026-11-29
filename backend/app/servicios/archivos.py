@@ -35,6 +35,23 @@ def guardar_imagen(archivo: FileStorage) -> str:
     return nombre
 
 
+def guardar_bytes(datos: bytes, extension: str) -> str:
+    """Guarda bytes ya en memoria (datos semilla). Valida los magic bytes igual que `guardar_imagen`."""
+    if extension == "png" and datos.startswith(_PNG):
+        pass
+    elif extension == "jpg" and datos.startswith(_JPEG):
+        pass
+    else:
+        raise ValueError("Los bytes no corresponden a una imagen PNG o JPG válida.")
+    if len(datos) > MAX_BYTES:
+        raise ValueError("La imagen no puede superar 2 MB.")
+    directorio = Path(current_app.config["UPLOAD_DIR"])
+    directorio.mkdir(parents=True, exist_ok=True)
+    nombre = f"{uuid4().hex}.{extension}"
+    (directorio / nombre).write_bytes(datos)
+    return nombre
+
+
 def ruta_imagen(nombre: str) -> Path:
     """El nombre viene de la base, pero se valida igual para impedir path traversal."""
     if not isinstance(nombre, str) or not _NOMBRE.match(nombre):
