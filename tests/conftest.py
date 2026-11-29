@@ -1,0 +1,58 @@
+"""Ayudas compartidas de las pruebas de integración (corren dentro de la red de Compose)."""
+import os
+import time
+from typing import Callable
+from uuid import uuid4
+
+import requests
+
+# Acceso público, pasando por nginx.
+API = os.environ.get("API_URL", "http://web/api")
+# Acceso directo al backend: solo para /internal, que nginx no expone.
+BACKEND = os.environ.get("BACKEND_URL", "http://backend:8000/api")
+MAILPIT = "http://mailpit:8025/api/v1"
+
+SEED_PASSWORD = os.environ.get("SEED_PASSWORD")
+
+
+def correo_unico(prefijo: str) -> str:
+    """Correo irrepetible para que las pruebas no choquen entre sí."""
+    return f"{prefijo}-{uuid4().hex[:8]}@pruebas.test"
+
+
+def sesion() -> requests.Session:
+    return requests.Session()
+
+
+def ingresar(email: str, password: str) -> requests.Session:
+    s = sesion()
+    r = s.post(f"{API}/login", json={"email": email, "password": password})
+    assert r.status_code == 200, r.text
+    return s
+
+
+def sesion_admin() -> requests.Session:
+    return ingresar(os.environ["ADMIN_EMAIL"], os.environ["ADMIN_PASSWORD"])
+
+
+def interno(metodo: str, ruta: str, **kw) -> requests.Response:
+    """Llama a /internal con el token del robot, directo al backend."""
+    headers = dict(kw.pop("headers", None) or {})
+    headers["X-Internal-Token"] = os.environ["WORKER_TOKEN"]
+    return requests.request(metodo, f"{BACKEND}{ruta}", headers=headers, **kw)
+
+
+def correos_para(email: str) -> list[dict]:
+    r = requests.get(f"{MAILPIT}/search", params={"query": f"to:{email}"})
+    r.raise_for_status()
+    return r.json().get("messages", [])
+
+
+def esperar(condicion: Callable[[], bool], segundos: float) -> bool:
+    """Sondea cada 0.5 s hasta que la condición sea verdadera o se agote el tiempo."""
+    limite = time.monotonic() + segundos
+    while time.monotonic() < limite:
+        if condicion():
+            return True
+        time.sleep(0.5)
+    return bool(condicion())

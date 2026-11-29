@@ -1,0 +1,18 @@
+import os
+
+import requests
+
+from conftest import API, interno
+
+
+def test_salud():
+    assert requests.get(f"{API}/salud").json() == {"estado": "ok"}
+
+
+def test_internal_no_expuesto_por_nginx():
+    r = requests.get(f"{API}/internal/pendientes", headers={"X-Internal-Token": os.environ["WORKER_TOKEN"]})
+    assert r.status_code == 404
+
+
+def test_internal_accesible_en_red_interna():
+    assert interno("GET", "/internal/pendientes").status_code == 200

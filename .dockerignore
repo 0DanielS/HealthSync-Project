@@ -3,3 +3,8 @@ entregas
 **/node_modules
 **/dist
 **/__pycache__
+.env
+.env.*
+!.env.example
+docs
+tests

@@ -11,7 +11,7 @@ services:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
       MYSQL_DATABASE: ${MYSQL_DATABASE}
     ports:
-      - "3306:3306"
+      - "127.0.0.1:3306:3306"
     volumes:
       - db-datos:/var/lib/mysql
       # Los .sql de esta carpeta se ejecutan SOLO al crear el volumen por primera vez.
@@ -28,7 +28,7 @@ services:
     # Servidor de correo de pruebas: captura todos los correos que envía la aplicación.
     image: axllent/mailpit:v1.31.1
     ports:
-      - "8025:8025"
+      - "127.0.0.1:8025:8025"
     restart: unless-stopped
 
   mock-api:
@@ -45,9 +45,13 @@ services:
     env_file: .env
     environment:
       DB_HOST: db
+    volumes:
+      - archivos:/data
     depends_on:
       db:
         condition: service_healthy
+      mock-api:
+        condition: service_started
     restart: "no"
 
   backend:
@@ -58,6 +62,8 @@ services:
     environment:
       DB_HOST: db
       SMTP_HOST: mailpit
+    volumes:
+      - archivos:/data
     depends_on:
       db:
         condition: service_healthy
@@ -91,11 +97,23 @@ services:
     # Sirve la SPA (Vue) y redirige /api al backend.
     build: ./frontend
     ports:
-      - "8080:80"
+      - "127.0.0.1:8080:80"
     depends_on:
       backend:
         condition: service_healthy
     restart: unless-stopped
 
+  pruebas:
+    # Pruebas de integración: docker compose --profile pruebas run --rm pruebas pytest -q tests
+    build: ./tests
+    profiles: ["pruebas"]
+    env_file: .env
+    depends_on:
+      - web
+    volumes:
+      - ./tests:/tests
+    working_dir: /
+
 volumes:
   db-datos:
+  archivos:
