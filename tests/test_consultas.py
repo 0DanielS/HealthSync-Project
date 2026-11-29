@@ -139,6 +139,18 @@ def test_reserva_concurrente_una_sola_gana():
     assert saldo(pacientes[perdedor]) == saldos_antes[perdedor]
 
 
+def test_reserva_usa_tarifa_vigente():
+    _, prof = profesional_activo()
+    fijar_tarifa(prof, 3)
+    fijar_tarifa(prof, 4)
+    franja_id = crear_franja(prof, manana(10)).json()["franja"]["id"]
+    _, pac = paciente_con_saldo(TARIFA)
+    r = reservar(pac, franja_id)
+    assert r.status_code == 201, r.text
+    assert r.json()["cita"]["costo"] == 4
+    assert saldo(pac) == TARIFA - 4
+
+
 def test_reserva_saldo_insuficiente_409():
     prof, franja_id = profesional_con_franja()
     _, pac = paciente_con_saldo(0)

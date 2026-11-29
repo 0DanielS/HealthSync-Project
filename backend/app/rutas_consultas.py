@@ -66,6 +66,8 @@ def _obtener_cita(cita_id: int, bloquear: bool = False) -> dict | None:
 def fijar_tarifa():
     cuenta_activa_requerida()
     tarifa = validacion.entero(validacion.cuerpo(), "tarifa", minimo=1, maximo=500)
+    # Se bloquea cuentas antes que perfiles, igual que reservar, para evitar un ciclo S/X entre ambas.
+    consultar("SELECT id FROM cuentas WHERE id = %s FOR UPDATE", (session["id_cuenta"],), uno=True)
     # Upsert: un UPDATE devolvería 0 filas si la tarifa no cambia.
     ejecutar(
         "INSERT INTO perfiles_profesionales (cuenta_id, tarifa) VALUES (%s, %s) "
@@ -195,10 +197,11 @@ def reservar():
         # Se bloquean paciente y profesional en orden de id: el INSERT de la cita y del movimiento
         # toma bloqueos FK sobre la cuenta del profesional y chocaría con una transferencia concurrente.
         creditos.bloquear([paciente_id, franja["profesional_id"]])
-        # Estado y tarifa se leen tras el bloqueo para no usar valores obsoletos.
+        # Lectura con bloqueo (FOR SHARE = lectura actual): una SELECT normal usaría el snapshot de la
+        # transacción y podría cobrar una tarifa vieja o ignorar una suspensión. Orden global: cuentas -> perfiles.
         prof = consultar(
             "SELECT c.nombre, c.email, c.estado, COALESCE(p.tarifa, 20) AS tarifa FROM cuentas c "
-            "LEFT JOIN perfiles_profesionales p ON p.cuenta_id = c.id WHERE c.id = %s",
+            "LEFT JOIN perfiles_profesionales p ON p.cuenta_id = c.id WHERE c.id = %s FOR SHARE",
             (franja["profesional_id"],),
             uno=True,
         )
