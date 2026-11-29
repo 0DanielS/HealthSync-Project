@@ -4,13 +4,16 @@ Cada petición debe traer el encabezado X-Internal-Token con el valor de WORKER_
 Rutas del robot de validación de profesionales.
 """
 import hmac
+import logging
 
 from flask import Blueprint, Response, abort, current_app, request
 
-from .db import consultar
+from .db import confirmar, conexion, consultar
 from .servicios.cuentas import activar_cuenta
+from .servicios.wearables import pacientes_con_dispositivo, sincronizar_paciente
 
-bp = Blueprint("interno", __name__, url_prefix="/api/internal")
+registro = logging.getLogger(__name__)
+bp =Blueprint("interno", __name__, url_prefix="/api/internal")
 
 
 @bp.before_request
@@ -61,3 +64,18 @@ def aprobar_profesional(id_cuenta):
     if es_profesional and activar_cuenta(id_cuenta):
         return Response("aprobado", mimetype="text/plain")
     return Response("sin cambios", status=409, mimetype="text/plain")
+
+
+@bp.post("/wearables/sincronizar")
+def sincronizar_wearables():
+    """Sincroniza a todos los pacientes con dispositivo; cada uno en su propia transacción."""
+    correctos = 0
+    for paciente_id in pacientes_con_dispositivo():
+        try:
+            sincronizar_paciente(paciente_id)
+            confirmar()
+            correctos += 1
+        except Exception:  # un paciente fallido no debe frenar al resto
+            conexion().rollback()
+            registro.exception("Falla la sincronización del paciente %s", paciente_id)
+    return Response(f"ok {correctos}", mimetype="text/plain")
