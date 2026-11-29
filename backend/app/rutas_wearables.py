@@ -67,6 +67,9 @@ def vincular():
         conexion().rollback()
         registro.exception("Falla la sincronización inicial del paciente %s", paciente_id)
         return jsonify(error=MSG_502), 502
+    except Exception:
+        conexion().rollback()  # p. ej. deadlock de MySQL: se limpia la transacción y se propaga
+        raise
     return jsonify(dispositivo=_dispositivo(paciente_id), importadas=importadas)
 
 
@@ -91,6 +94,9 @@ def sincronizar():
         conexion().rollback()
         registro.exception("Falla la sincronización del paciente %s", paciente_id)
         return jsonify(error=MSG_502), 502
+    except Exception:
+        conexion().rollback()
+        raise
     return jsonify(importadas=importadas, dispositivo=_dispositivo(paciente_id))
 
 

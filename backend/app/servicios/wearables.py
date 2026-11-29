@@ -1,11 +1,11 @@
 """Importación de métricas de wearables desde la API externa (estilo Open mHealth)."""
 import logging
 import math
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from .. import api_externa
 from ..api_externa import ErrorApiExterna
-from ..db import consultar, ejecutar_filas
+from ..db import conexion, consultar, ejecutar_filas
 
 registro = logging.getLogger(__name__)
 
@@ -19,7 +19,10 @@ def _a_utc_naive(texto: str) -> datetime:
     momento = datetime.fromisoformat(texto)
     if momento.tzinfo is None:
         raise ValueError("fecha sin zona horaria")
-    return momento.astimezone(timezone.utc).replace(tzinfo=None)
+    try:
+        return momento.astimezone(timezone.utc).replace(tzinfo=None)
+    except OverflowError as error:  # fechas en el límite del rango de datetime
+        raise ValueError("fecha fuera de rango") from error
 
 
 def normalizar(tipo: str, punto: dict) -> tuple[str, float, str, datetime, str]:
@@ -37,8 +40,13 @@ def normalizar(tipo: str, punto: dict) -> tuple[str, float, str, datetime, str]:
         origen_id = str(punto["header"]["id"])
     except (KeyError, TypeError, AttributeError) as error:
         raise ValueError(f"punto mal formado: {error!r}") from error
-    if not math.isfinite(valor) or abs(valor) >= 1_000_000:
+    # DECIMAL(8,2): se deja margen para que el redondeo no salga de rango.
+    if not math.isfinite(valor) or abs(valor) >= 999_999.99:
         raise ValueError("valor fuera de rango")
+    # Ventana razonable: INSERT no debe recibir fechas absurdas.
+    ahora = datetime.now(timezone.utc).replace(tzinfo=None)
+    if not ahora - timedelta(days=365) <= medido_en <= ahora + timedelta(days=1):
+        raise ValueError("fecha fuera de la ventana aceptada")
     if not unidad or len(unidad) > 20 or not origen_id or len(origen_id) > 64:
         raise ValueError("unidad o id inválidos")
     return tipo, valor, unidad, medido_en, origen_id
@@ -61,26 +69,43 @@ def _puntos(tipo: str, paciente_id: int, dias: int) -> list:
 
 
 def sincronizar_paciente(paciente_id: int, dias: int = 7) -> int:
-    """Inserta métricas nuevas (idempotente por origen_id). No hace commit; el llamador confirma."""
-    nuevas = 0
+    """Inserta métricas nuevas (idempotente por origen_id). No hace commit; el llamador confirma.
+
+    Primero se consulta y normaliza todo (sin tocar la base) y después se escribe en una ráfaga
+    corta: así los bloqueos de fila no quedan abiertos durante las llamadas HTTP externas.
+    """
+    filas = []
     for tipo in TIPOS:
         for punto in _puntos(tipo, paciente_id, dias):
             try:
-                fila = normalizar(tipo, punto)
+                filas.append(normalizar(tipo, punto))
             except ValueError as error:
                 # Un punto malo no debe tumbar la sincronización completa.
                 registro.warning("Punto descartado (paciente %s, %s): %s", paciente_id, tipo, error)
-                continue
-            nuevas += ejecutar_filas(
-                "INSERT IGNORE INTO metricas (paciente_id, tipo, valor, unidad, medido_en, origen_id) "
-                "VALUES (%s, %s, %s, %s, %s, %s)",
-                (paciente_id, *fila),
-            )
+    nuevas = 0
+    for fila in filas:
+        # ON DUPLICATE KEY solo absorbe duplicados; INSERT IGNORE ocultaría también errores de datos.
+        nuevas += _insertar(paciente_id, fila)
     ejecutar_filas(
         "UPDATE dispositivos SET ultima_sincronizacion = %s WHERE paciente_id = %s",
         (datetime.now(timezone.utc).replace(tzinfo=None), paciente_id),
     )
     return nuevas
+
+
+def _insertar(paciente_id: int, fila: tuple) -> int:
+    """1 si la fila es nueva, 0 si ya existía."""
+    cursor = conexion().cursor()
+    try:
+        cursor.execute(
+            "INSERT INTO metricas (paciente_id, tipo, valor, unidad, medido_en, origen_id) "
+            "VALUES (%s, %s, %s, %s, %s, %s) ON DUPLICATE KEY UPDATE id = id",
+            (paciente_id, *fila),
+        )
+        # lastrowid solo cambia con una inserción real (en duplicado queda en el id existente o 0).
+        return 1 if cursor.rowcount == 1 and cursor.lastrowid else 0
+    finally:
+        cursor.close()
 
 
 def pacientes_con_dispositivo() -> list[int]:
