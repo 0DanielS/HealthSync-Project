@@ -3,7 +3,7 @@ import { computed, onMounted, ref } from "vue";
 import { api } from "@/api";
 
 const roles = ref({});
-const formulario = ref({ nombre: "", email: "", password: "", rol: "" });
+const formulario = ref({ nombre: "", email: "", password: "", fecha_nacimiento: "", rol: "" });
 const mensaje = ref("");
 const error = ref("");
 
@@ -52,13 +52,17 @@ async function registrar() {
         <input id="password" v-model="formulario.password" type="password" class="form-control" autocomplete="new-password" />
       </div>
       <div class="mb-3">
+        <label class="form-label" for="fecha_nacimiento">Fecha de nacimiento</label>
+        <input id="fecha_nacimiento" v-model="formulario.fecha_nacimiento" type="date" class="form-control" />
+      </div>
+      <div class="mb-3">
         <label class="form-label" for="rol">Tipo de cuenta</label>
         <select id="rol" v-model="formulario.rol" class="form-select">
           <option v-for="rol in rolesPublicos" :key="rol.clave" :value="rol.clave">{{ rol.etiqueta }}</option>
         </select>
       </div>
       <div v-if="mensaje" class="alert alert-success py-2">{{ mensaje }}</div>
-      <div v-if="error" class="alert alert-danger py-2" v-html="error"></div>
+      <div v-if="error" class="alert alert-danger py-2">{{ error }}</div>
       <button class="btn btn-dark">Registrarse</button>
     </form>
   </div>

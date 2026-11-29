@@ -19,8 +19,15 @@ const router = createRouter({
   ],
 });
 
-router.beforeEach((destino) => {
+// La sesión se consulta al servidor una sola vez antes de la primera navegación protegida.
+let cargada = false;
+
+router.beforeEach(async (destino) => {
   if (!destino.meta.requiereSesion) return true;
+  if (!cargada) {
+    await sesion.cargar();
+    cargada = true;
+  }
   if (!sesion.activa()) return { name: "ingresar" };
   if (destino.meta.roles && !destino.meta.roles.includes(sesion.usuario.rol)) return { name: "inicio" };
   return true;
