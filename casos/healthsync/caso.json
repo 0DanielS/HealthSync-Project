@@ -8,6 +8,7 @@
   "cuentas_prueba": [
     { "nombre": "Paciente Uno", "email": "paciente1@healthsync.test", "rol": "paciente", "saldo": 200 },
     { "nombre": "Paciente Dos", "email": "paciente2@healthsync.test", "rol": "paciente", "saldo": 200 },
+    { "nombre": "Banco de Pruebas", "email": "banco@healthsync.test", "rol": "paciente", "saldo": 100000 },
     { "nombre": "Profesional Uno", "email": "profesional1@healthsync.test", "rol": "profesional" },
     { "nombre": "Profesional Dos", "email": "profesional2@healthsync.test", "rol": "profesional" }
   ],

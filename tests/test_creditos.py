@@ -1,15 +1,15 @@
 """Créditos: saldo, historial y transferencias atómicas.
 
-Consumo de paciente2 por corrida completa: 5 + 5 + 10 = 20 créditos.
+Los créditos de prueba salen de `banco@healthsync.test` vía `fondear`; ninguna prueba depende de saldos de pacientes semilla.
 """
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 
-from conftest import API, SEED_PASSWORD, TIMEOUT, correo_unico, datos_paciente, fondear, ingresar, registrar_profesional, sesion
+from conftest import API, TIMEOUT, correo_unico, datos_paciente, fondear, ingresar, registrar_profesional, sesion
 
 
 def nuevo_paciente(saldo: int = 0):
-    """Paciente activo recién registrado; opcionalmente fondeado desde paciente2."""
+    """Paciente activo recién registrado; opcionalmente fondeado desde el banco de pruebas."""
     email = correo_unico("cred")
     r = sesion().post(f"{API}/auth/registro", json=datos_paciente(email), timeout=TIMEOUT)
     assert r.status_code == 201, r.text
@@ -35,7 +35,7 @@ def test_requiere_login():
 
 def test_transferencia_ok():
     email_x, x = nuevo_paciente()
-    origen = ingresar("paciente2@healthsync.test", SEED_PASSWORD)
+    _, origen = nuevo_paciente(saldo=20)
     antes = resumen(origen)["saldo"]
     r = transferir(origen, email_x, 5)
     assert r.status_code == 200 and r.json()["saldo"] == antes - 5
@@ -44,7 +44,7 @@ def test_transferencia_ok():
     assert ro["movimientos"][0]["tipo"] == "transferencia_enviada" and ro["movimientos"][0]["monto"] == -5
     assert rx["movimientos"][0]["tipo"] == "transferencia_recibida" and rx["movimientos"][0]["monto"] == 5
     assert ro["movimientos"][0]["contraparte"] == "Paciente de Prueba"
-    assert rx["movimientos"][0]["contraparte"] == "Paciente Dos"
+    assert rx["movimientos"][0]["contraparte"] == "Paciente de Prueba"
     creado = datetime.fromisoformat(rx["movimientos"][0]["creado_en"].replace("Z", "+00:00"))
     assert abs((datetime.now(timezone.utc) - creado).total_seconds()) < 60
 

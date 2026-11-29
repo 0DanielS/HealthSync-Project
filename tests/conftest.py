@@ -96,19 +96,15 @@ def esperar(condicion: Callable[[], bool], segundos: float) -> bool:
 
 
 def fondear(email_destino: str, monto: int) -> None:
-    """Da créditos a una cuenta de prueba transfiriéndolos desde paciente2 (no hay API de carga).
+    """Da créditos a una cuenta de prueba desde `banco@healthsync.test` (semilla con saldo renovable).
 
-    Si paciente2 ya no tiene saldo (409), usa paciente1 como respaldo.
+    No hay API de carga y los pacientes semilla se agotarían con corridas repetidas.
     """
-    for origen_email in ("paciente2@healthsync.test", "paciente1@healthsync.test"):
-        origen = ingresar(origen_email, SEED_PASSWORD)
-        r = origen.post(
-            f"{API}/creditos/transferir", json={"email_destino": email_destino, "monto": monto}, timeout=TIMEOUT
-        )
-        if r.status_code != 409:
-            assert r.status_code == 200, r.text
-            return
-    raise AssertionError("ni paciente2 ni paciente1 tienen saldo suficiente para fondear")
+    origen = ingresar("banco@healthsync.test", SEED_PASSWORD)
+    r = origen.post(
+        f"{API}/creditos/transferir", json={"email_destino": email_destino, "monto": monto}, timeout=TIMEOUT
+    )
+    assert r.status_code == 200, r.text
 
 
 def profesional_activo() -> tuple[str, requests.Session]:
