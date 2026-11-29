@@ -7,7 +7,6 @@ existe, no la modifica.
 Agregue al final de main() los datos semilla de sus propios módulos
 (saldos iniciales, agentes del catálogo, métricas de ejemplo...).
 """
-import hashlib
 import os
 import sys
 import time
@@ -15,6 +14,7 @@ import time
 import mysql.connector
 
 from .config import cargar_caso, parametros_db
+from .seguridad import hash_password
 
 
 def conectar(intentos: int = 30):
@@ -33,7 +33,7 @@ def crear_cuenta(cursor, nombre: str, email: str, password: str, rol: str) -> bo
         return False
     cursor.execute(
         "INSERT INTO cuentas (nombre, email, password_hash, rol, estado) VALUES (%s, %s, %s, %s, 'activo')",
-        (nombre, email.lower(), hashlib.md5(password.encode()).hexdigest(), rol),
+        (nombre, email.lower(), hash_password(password), rol),
     )
     return True
 

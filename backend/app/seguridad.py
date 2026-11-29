@@ -2,6 +2,21 @@
 from functools import wraps
 
 from flask import abort, session
+from werkzeug.security import check_password_hash, generate_password_hash
+
+
+def hash_password(password: str) -> str:
+    """Hash con sal y costo (scrypt por defecto en Werkzeug); MD5 se rompe en segundos."""
+    return generate_password_hash(password)
+
+
+def verificar_password(hash_guardado: str, password: str) -> bool:
+    return check_password_hash(hash_guardado, password)
+
+
+def datos_publicos(cuenta: dict) -> dict:
+    """Solo lo que el cliente puede ver: nunca password_hash ni estado interno."""
+    return {k: cuenta[k] for k in ("id", "nombre", "email", "rol")}
 
 
 def usuario_actual():

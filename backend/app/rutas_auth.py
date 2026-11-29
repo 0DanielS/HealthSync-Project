@@ -1,17 +1,13 @@
 """Registro, inicio y cierre de sesión."""
-import hashlib
+from datetime import date
 
 from flask import Blueprint, abort, current_app, jsonify, request, session
 
-from . import correo
+from . import correo, validacion
 from .db import confirmar, consultar, ejecutar
-from .seguridad import login_requerido, usuario_actual
+from .seguridad import datos_publicos, hash_password, login_requerido, usuario_actual, verificar_password
 
 bp = Blueprint("auth", __name__, url_prefix="/api/auth")
-
-
-def hash_password(password: str) -> str:
-    return hashlib.md5(password.encode()).hexdigest()
 
 
 def _datos() -> dict:
@@ -21,24 +17,25 @@ def _datos() -> dict:
 @bp.post("/registro")
 def registro():
     datos = _datos()
-    nombre = str(datos.get("nombre", "")).strip()
-    email = str(datos.get("email", "")).strip().lower()
-    password = str(datos.get("password", ""))
-    rol = datos.get("rol", "")
-
-    if not nombre or not email or "@" not in email:
-        abort(400, description="Nombre y correo son obligatorios.")
-    if len(password) < 6:
-        abort(400, description="La contraseña debe tener al menos 6 caracteres.")
+    nombre = validacion.texto(datos, "nombre", max_len=120)
+    email = validacion.email(datos)
+    password = validacion.texto(datos, "password", max_len=128, min_len=8)
+    # Solo los roles de registro público: así nadie se registra como admin.
+    roles = current_app.config["CASO"]["roles"]
+    publicos = [clave for clave, rol in roles.items() if rol.get("registro_publico")]
+    rol = validacion.opcion(datos, "rol", publicos)
+    fecha_nacimiento = validacion.fecha(datos, "fecha_nacimiento")
+    if fecha_nacimiento > date.today():
+        abort(400, description="El campo 'fecha_nacimiento' no puede ser futura.")
 
     if consultar("SELECT id FROM cuentas WHERE email = %s", (email,), uno=True):
         return jsonify(error="El correo ya está registrado."), 409
 
-    roles = current_app.config["CASO"]["roles"]
-    estado = "pendiente" if roles.get(rol, {}).get("requiere_aprobacion") else "activo"
+    estado = "pendiente" if roles[rol].get("requiere_aprobacion") else "activo"
     ejecutar(
-        "INSERT INTO cuentas (nombre, email, password_hash, rol, estado) VALUES (%s, %s, %s, %s, %s)",
-        (nombre, email, hash_password(password), rol, estado),
+        "INSERT INTO cuentas (nombre, email, password_hash, rol, estado, fecha_nacimiento)"
+        " VALUES (%s, %s, %s, %s, %s, %s)",
+        (nombre, email, hash_password(password), rol, estado, fecha_nacimiento),
     )
     confirmar()
 
@@ -54,14 +51,12 @@ def registro():
 @bp.post("/ingresar")
 def ingresar():
     datos = _datos()
+    # Sin validar formato: un correo inválido debe dar el mismo 401 que una clave errada.
     email = str(datos.get("email", "")).strip().lower()
     password = str(datos.get("password", ""))
 
-    cuenta = consultar(
-        f"SELECT * FROM cuentas WHERE email = '{email}' AND password_hash = '{hash_password(password)}'",
-        uno=True,
-    )
-    if not cuenta:
+    cuenta = consultar("SELECT * FROM cuentas WHERE email = %s", (email,), uno=True)
+    if not cuenta or not verificar_password(cuenta["password_hash"], password):
         return jsonify(error="Correo o contraseña incorrectos."), 401
     if cuenta["estado"] != "activo":
         return jsonify(error=f"La cuenta está en estado '{cuenta['estado']}'."), 403
@@ -71,7 +66,7 @@ def ingresar():
     session["nombre"] = cuenta["nombre"]
     session["email"] = cuenta["email"]
     session["rol"] = cuenta["rol"]
-    return jsonify(usuario=cuenta)
+    return jsonify(usuario=datos_publicos(cuenta))
 
 
 @bp.route("/salir", methods=["GET", "POST"])

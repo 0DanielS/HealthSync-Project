@@ -2,15 +2,19 @@ import os
 
 import requests
 
-from conftest import API, interno
+from conftest import API, TIMEOUT, interno
 
 
 def test_salud():
-    assert requests.get(f"{API}/salud").json() == {"estado": "ok"}
+    r = requests.get(f"{API}/salud", timeout=TIMEOUT)
+    assert r.status_code == 200
+    assert r.json() == {"estado": "ok"}
 
 
 def test_internal_no_expuesto_por_nginx():
-    r = requests.get(f"{API}/internal/pendientes", headers={"X-Internal-Token": os.environ["WORKER_TOKEN"]})
+    r = requests.get(
+        f"{API}/internal/pendientes", headers={"X-Internal-Token": os.environ["WORKER_TOKEN"]}, timeout=TIMEOUT
+    )
     assert r.status_code == 404
 
 

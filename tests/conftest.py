@@ -14,10 +14,24 @@ MAILPIT = "http://mailpit:8025/api/v1"
 
 SEED_PASSWORD = os.environ.get("SEED_PASSWORD")
 
+# Sin timeout una prueba puede colgarse indefinidamente si el servicio no responde.
+TIMEOUT = 10
+
 
 def correo_unico(prefijo: str) -> str:
     """Correo irrepetible para que las pruebas no choquen entre sí."""
     return f"{prefijo}-{uuid4().hex[:8]}@pruebas.test"
+
+
+def datos_paciente(email: str) -> dict:
+    """Cuerpo válido de registro público de un paciente."""
+    return {
+        "nombre": "Paciente de Prueba",
+        "email": email,
+        "password": "Segura123",
+        "rol": "paciente",
+        "fecha_nacimiento": "1990-05-10",
+    }
 
 
 def sesion() -> requests.Session:
@@ -26,7 +40,7 @@ def sesion() -> requests.Session:
 
 def ingresar(email: str, password: str) -> requests.Session:
     s = sesion()
-    r = s.post(f"{API}/login", json={"email": email, "password": password})
+    r = s.post(f"{API}/login", json={"email": email, "password": password}, timeout=TIMEOUT)
     assert r.status_code == 200, r.text
     return s
 
@@ -39,11 +53,11 @@ def interno(metodo: str, ruta: str, **kw) -> requests.Response:
     """Llama a /internal con el token del robot, directo al backend."""
     headers = dict(kw.pop("headers", None) or {})
     headers["X-Internal-Token"] = os.environ["WORKER_TOKEN"]
-    return requests.request(metodo, f"{BACKEND}{ruta}", headers=headers, **kw)
+    return requests.request(metodo, f"{BACKEND}{ruta}", headers=headers, timeout=TIMEOUT, **kw)
 
 
 def correos_para(email: str) -> list[dict]:
-    r = requests.get(f"{MAILPIT}/search", params={"query": f"to:{email}"})
+    r = requests.get(f"{MAILPIT}/search", params={"query": f"to:{email}"}, timeout=TIMEOUT)
     r.raise_for_status()
     return r.json().get("messages", [])
 
