@@ -1,13 +1,14 @@
 """Endpoints internos para el robot C++ (servicio "worker").
 
 Cada petición debe traer el encabezado X-Internal-Token con el valor de WORKER_TOKEN.
-Agregue aquí los endpoints que necesiten sus robots.
+Rutas del robot de validación de profesionales.
 """
 import hmac
 
 from flask import Blueprint, Response, abort, current_app, request
 
 from .db import consultar
+from .servicios.cuentas import activar_cuenta
 
 bp = Blueprint("interno", __name__, url_prefix="/api/internal")
 
@@ -21,9 +22,42 @@ def verificar_token():
         abort(401)
 
 
-@bp.get("/pendientes")
-def pendientes():
-    """Cuentas pendientes de aprobación, una por línea: id|nombre|email."""
-    cuentas = consultar("SELECT id, nombre, email FROM cuentas WHERE estado = 'pendiente' ORDER BY id")
-    lineas = [f"{c['id']}|{c['nombre']}|{c['email']}" for c in cuentas]
+def _limpio(valor) -> str:
+    """El formato es texto plano separado por '|': se neutralizan los separadores del contenido."""
+    if valor is None:
+        return ""
+    return str(valor).replace("|", " ").replace("\r", " ").replace("\n", " ")
+
+
+@bp.get("/profesionales/pendientes")
+def profesionales_pendientes():
+    """Una línea por profesional pendiente: id|tiene_foto|numero_tarjeta|especialidad|fecha_nacimiento."""
+    filas = consultar(
+        "SELECT c.id, c.fecha_nacimiento, p.numero_tarjeta, p.especialidad, p.foto_tarjeta FROM cuentas c "
+        "LEFT JOIN perfiles_profesionales p ON p.cuenta_id = c.id "
+        "WHERE c.rol = 'profesional' AND c.estado = 'pendiente' ORDER BY c.id"
+    )
+    lineas = [
+        "|".join(
+            (
+                str(f["id"]),
+                "1" if f["foto_tarjeta"] else "0",
+                _limpio(f["numero_tarjeta"]),
+                _limpio(f["especialidad"]),
+                f["fecha_nacimiento"].isoformat() if f["fecha_nacimiento"] else "",
+            )
+        )
+        for f in filas
+    ]
     return Response("\n".join(lineas) + ("\n" if lineas else ""), mimetype="text/plain")
+
+
+@bp.post("/profesionales/<int:id_cuenta>/aprobar")
+def aprobar_profesional(id_cuenta):
+    """Aprueba solo profesionales aún pendientes; la activación es idempotente."""
+    es_profesional = consultar(
+        "SELECT 1 AS x FROM cuentas WHERE id = %s AND rol = 'profesional'", (id_cuenta,), uno=True
+    )
+    if es_profesional and activar_cuenta(id_cuenta):
+        return Response("aprobado", mimetype="text/plain")
+    return Response("sin cambios", status=409, mimetype="text/plain")

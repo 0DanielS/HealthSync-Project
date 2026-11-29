@@ -4,7 +4,7 @@ import logging
 from flask import Flask, jsonify, request
 from werkzeug.exceptions import HTTPException
 
-from . import db, rutas_auth, rutas_generales, rutas_internas, rutas_referidos
+from . import db, rutas_admin, rutas_auth, rutas_generales, rutas_internas, rutas_referidos
 from .config import cargar_configuracion
 
 
@@ -16,6 +16,7 @@ def create_app() -> Flask:
 
     app.register_blueprint(rutas_generales.bp)
     app.register_blueprint(rutas_auth.bp)
+    app.register_blueprint(rutas_admin.bp)
     app.register_blueprint(rutas_internas.bp)
     app.register_blueprint(rutas_referidos.bp)
     app.teardown_appcontext(db.cerrar)

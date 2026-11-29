@@ -1,5 +1,6 @@
 """Registro extendido: profesional con tarjeta, validación de archivos y código de referido."""
-import pytest
+from uuid import uuid4
+
 import requests
 
 from conftest import (
@@ -11,6 +12,7 @@ from conftest import (
     ingresar,
     registrar_profesional,
     sesion,
+    sesion_admin,
 )
 
 
@@ -68,7 +70,14 @@ def test_cuerpo_no_objeto_400():
     assert r.status_code == 400 and "error" in r.json()
 
 
-@pytest.mark.skip(reason="se activa en Task 7")
 def test_directorio_muestra_especialidad():
-    """Requiere aprobar al profesional (Task 7); entonces aparece con su especialidad."""
-    raise AssertionError("pendiente")
+    """Un profesional aprobado aparece en el directorio con su especialidad."""
+    nombre = f"Dr Directorio {uuid4().hex[:8]}"
+    email = correo_unico("dir")
+    assert registrar_profesional(email, nombre=nombre, especialidad="Pediatría").status_code == 201
+    admin = sesion_admin()
+    lista = admin.get(f"{API}/admin/solicitudes", timeout=TIMEOUT).json()["solicitudes"]
+    id_cuenta = next(s["id"] for s in lista if s["email"] == email)
+    assert admin.post(f"{API}/admin/solicitudes/{id_cuenta}/aprobar", timeout=TIMEOUT).status_code == 200
+    r = requests.get(f"{API}/directorio", params={"q": nombre}, timeout=TIMEOUT).json()["resultados"]
+    assert [x["especialidad"] for x in r if x["id"] == id_cuenta] == ["Pediatría"]
