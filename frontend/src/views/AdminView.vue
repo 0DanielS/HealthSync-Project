@@ -43,7 +43,12 @@ async function verFoto(solicitud) {
   }
 }
 
+// Evita doble envío: mientras hay una acción en curso se ignoran las demás.
+const procesando = ref(false);
+
 async function accion(solicitud, tipo, cuerpo) {
+  if (procesando.value) return;
+  procesando.value = true;
   mensaje.value = "";
   error.value = "";
   try {
@@ -54,8 +59,10 @@ async function accion(solicitud, tipo, cuerpo) {
     motivo.value = "";
   } catch (e) {
     error.value = e.message;
+  } finally {
+    await cargar();
+    procesando.value = false;
   }
-  await cargar();
 }
 
 function abrirRechazo(solicitud) {
@@ -63,13 +70,14 @@ function abrirRechazo(solicitud) {
   motivo.value = "";
 }
 
-function confirmarRechazo(solicitud) {
+async function confirmarRechazo(solicitud) {
+  if (procesando.value) return;
   const texto = motivo.value.trim();
   if (!texto) {
     error.value = "El motivo del rechazo es obligatorio.";
     return;
   }
-  accion(solicitud, "rechazar", { motivo: texto });
+  await accion(solicitud, "rechazar", { motivo: texto });
 }
 
 onMounted(cargar);
@@ -106,9 +114,9 @@ onBeforeUnmount(soltarFoto);
               <td>{{ s.especialidad }}</td>
               <td>{{ s.creado_en }}</td>
               <td class="text-nowrap">
-                <button v-if="s.tiene_foto" class="btn btn-outline-secondary btn-sm me-1" @click="verFoto(s)">Ver foto</button>
-                <button class="btn btn-success btn-sm me-1" @click="accion(s, 'aprobar')">Aprobar</button>
-                <button class="btn btn-outline-danger btn-sm" @click="abrirRechazo(s)">Rechazar</button>
+                <button v-if="s.tiene_foto" class="btn btn-outline-secondary btn-sm me-1" :disabled="procesando" @click="verFoto(s)">Ver foto</button>
+                <button class="btn btn-success btn-sm me-1" :disabled="procesando" @click="accion(s, 'aprobar')">Aprobar</button>
+                <button class="btn btn-outline-danger btn-sm" :disabled="procesando" @click="abrirRechazo(s)">Rechazar</button>
               </td>
             </tr>
             <tr v-if="rechazando === s.id">
@@ -121,7 +129,7 @@ onBeforeUnmount(soltarFoto);
                     placeholder="Motivo del rechazo (obligatorio)"
                     :aria-label="`Motivo del rechazo para ${s.nombre}`"
                   />
-                  <button class="btn btn-danger">Confirmar</button>
+                  <button class="btn btn-danger" :disabled="procesando">Confirmar</button>
                   <button type="button" class="btn btn-outline-secondary" @click="rechazando = null">Cancelar</button>
                 </form>
               </td>

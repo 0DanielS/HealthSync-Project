@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { api } from "@/api";
 
@@ -34,6 +34,11 @@ const rolesPublicos = computed(() =>
 
 const esProfesional = computed(() => formulario.value.rol === "profesional");
 
+// El input de archivo se destruye al cambiar de rol; se descarta también el archivo retenido.
+watch(esProfesional, () => {
+  foto.value = null;
+});
+
 onMounted(async () => {
   // El código de referido llega por enlace (?ref=...) y queda editable.
   const ref_ = route.query.ref;
@@ -55,7 +60,7 @@ function validar() {
   const f = formulario.value;
   if (f.password.length < 8) return "La contraseña debe tener al menos 8 caracteres.";
   if (!f.fecha_nacimiento) return "La fecha de nacimiento es obligatoria.";
-  if (foto.value) {
+  if (esProfesional.value && foto.value) {
     if (!TIPOS_FOTO.includes(foto.value.type)) return "La foto debe ser PNG o JPEG.";
     if (foto.value.size > MAX_FOTO) return "La foto no debe superar 2 MB.";
   }
