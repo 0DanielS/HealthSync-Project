@@ -43,7 +43,7 @@ Cuando termine:
 | Correos que envía la aplicación (Mailpit) | http://localhost:8025 |
 | MySQL (opcional, para inspeccionar) | `127.0.0.1:3306` |
 
-El archivo `.env.example` ya trae `CASO=healthsync` y valores de ejemplo para todo. Las cuentas de prueba (correos, créditos y datos asociados) están en [`ENTREGA.md`](ENTREGA.md); todas usan la contraseña `SEED_PASSWORD` del `.env` (por defecto `prueba123`), salvo el administrador, que usa `ADMIN_PASSWORD` (por defecto `admin123`).
+El archivo `.env.example` ya trae `CASO=healthsync` y valores de ejemplo para todo. Las cuentas de prueba (correos, créditos y datos asociados) están en [`ENTREGA.md`](ENTREGA.md); todas usan la contraseña `SEED_PASSWORD` del `.env` (por defecto `prueba123`), salvo el administrador, que usa `ADMIN_PASSWORD` (por defecto `admin123`). Son valores solo para laboratorio local; no los reutilice en otros sistemas.
 
 Si prefiere ver los logs en la terminal, use `docker compose up --build` sin `-d`.
 
@@ -98,7 +98,40 @@ Volúmenes: `db-datos` (datos de MySQL) y `archivos` (fotos de tarjetas profesio
 | Alertas programadas | El paciente define reglas (métrica, mayor o menor que un umbral) y opcionalmente avisa a un profesional. Robot C++ cada segundo. Historial de disparos. | `backend/app/rutas_alertas.py`, `servicios/alertas.py`, `rutas_internas.py`; `worker/src/` (modo `alertas`); vista `AlertasView` |
 | Transferencias | Saldo, movimientos y transferencias de créditos entre cuentas activas, con transacción atómica. | `backend/app/rutas_creditos.py`, `servicios/creditos.py`; vista `CreditosView` |
 
-El detalle de cada endpoint y regla está en [`docs/superpowers/specs/2026-11-28-healthsync-modulos-design.md`](docs/superpowers/specs/2026-11-28-healthsync-modulos-design.md), sección 5.
+### Resumen de endpoints
+
+Todas las rutas cuelgan de `/api`. "Sesión" significa cualquier usuario con sesión iniciada; los demás roles se comprueban en el servidor. Toda ruta con un id comprueba además que el recurso pertenezca a quien la llama.
+
+| Método y ruta | Quién | Para qué |
+|---|---|---|
+| `GET /salud`, `GET /config` | público | Estado del backend y configuración pública del caso. |
+| `GET /directorio` | público | Profesionales activos (nombre y especialidad), con búsqueda. |
+| `GET`/`PUT /cuentas/<id>` | sesión (cuenta propia; admin puede leer) | Ver y editar el nombre del perfil. |
+| `POST /auth/registro` | público | Registro (multipart; el profesional adjunta la foto de la tarjeta). |
+| `POST /auth/ingresar`, `/auth/salir` | público | Iniciar y cerrar sesión. |
+| `GET /auth/yo` | sesión | Usuario de la sesión actual. |
+| `GET /admin/solicitudes` | admin | Profesionales pendientes. |
+| `GET /admin/solicitudes/<id>/foto` | admin | Foto de la tarjeta profesional. |
+| `POST /admin/solicitudes/<id>/aprobar`, `/rechazar` | admin | Aprobar o rechazar (con motivo); envía correo. |
+| `GET /referidos` | sesión | Código de referido, puntos, premium y número de referidos. |
+| `POST /referidos/canjear` | sesión | Canjea 100 puntos por 1 mes premium. |
+| `GET`/`POST`/`DELETE /wearables/dispositivo` | paciente | Ver, vincular o desvincular el dispositivo. |
+| `POST /wearables/sincronizar` | paciente | Importa las métricas de 7 días del simulador. |
+| `GET /wearables/metricas`, `/wearables/resumen` | paciente | Métricas propias y última lectura por tipo. |
+| `PUT /consultas/tarifa` | profesional | Fija la tarifa en créditos. |
+| `GET`/`POST /consultas/franjas`, `DELETE /consultas/franjas/<id>` | profesional | Gestiona sus franjas de 30 minutos. |
+| `GET /consultas/profesionales` | paciente | Profesionales con tarifa y franjas libres. |
+| `POST /consultas/citas` | paciente | Reserva y cobra en una transacción. |
+| `POST /consultas/citas/<id>/cancelar` | paciente | Cancela antes del inicio con reembolso total. |
+| `PUT /consultas/citas/<id>/consentimiento` | paciente de la cita | Otorga o revoca el acceso a sus métricas. |
+| `GET /consultas/citas/<id>/metricas` | profesional de la cita | Métricas de 7 días, solo con consentimiento. |
+| `PUT /consultas/citas/<id>/notas` | profesional de la cita | Diagnóstico y notas; puede completar la cita. |
+| `GET /consultas/citas`, `GET /consultas/citas/<id>` | sesión (partes de la cita) | Historial y detalle de citas. |
+| `GET`/`POST /alertas`, `PUT`/`DELETE /alertas/<id>` | paciente | Crea, lista, activa o desactiva y borra reglas. |
+| `GET /alertas/disparos`, `/alertas/profesionales-vinculados` | paciente | Historial de disparos y profesionales a quienes puede avisar. |
+| `GET /creditos` | sesión | Saldo y últimos movimientos. |
+| `POST /creditos/transferir` | sesión | Transfiere créditos a otra cuenta activa. |
+| `/internal/profesionales/pendientes`, `/internal/profesionales/<id>/aprobar`, `/internal/wearables/sincronizar`, `/internal/alertas/evaluables`, `/internal/alertas/disparar` | solo robots (token, red interna) | Endpoints de los robots C++; nginx los bloquea hacia el exterior. |
 
 ## Pruebas
 
@@ -187,7 +220,7 @@ scripts/                empaquetar.py
 3. Genere el ZIP: `python scripts/empaquetar.py --grupo grupo03`.
 4. Suba a la plataforma el ZIP (`entregas/*.zip`) y registre la huella SHA-256 que imprime el script.
 
-El script excluye `.env`, `node_modules`, `dist`, `.git` y los compilados.
+El script excluye los secretos locales (`.env`), `node_modules`, `dist`, `.git`, las carpetas de trabajo local (`.superpowers`, `superpowers`), `entregas` y los compilados.
 
 ## Problemas comunes
 

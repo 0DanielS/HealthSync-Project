@@ -7,7 +7,7 @@
 - **Grupo:** <!-- COMPLETAR: p. ej. grupo03 -->
 - **Integrantes:** <!-- COMPLETAR: nombres -->
 - **Caso:** healthsync
-- **Versión entregada:** `a7124b8` (hash corto del commit al redactar esta ficha). <!-- COMPLETAR: actualizar al hash del commit final antes de empaquetar (git rev-parse --short HEAD) -->
+- **Versión entregada:** <!-- COMPLETAR: hash del commit final antes de empaquetar (git rev-parse --short HEAD) -->
 - **Fecha:** <!-- COMPLETAR: AAAA-MM-DD -->
 
 ## Cómo levantar la aplicación
@@ -16,8 +16,8 @@ Siga `GUIA_AUDITOR.md` y el `README.md`. Resumen, desde la raíz del proyecto:
 
 ```bash
 cp .env.example .env              # Windows PowerShell: Copy-Item .env.example .env
-docker compose up --build -d
-docker compose ps
+docker compose up --build        # en primer plano, con logs; o bien en segundo plano:
+docker compose up --build -d     # y luego: docker compose ps
 ```
 
 `CASO=healthsync` ya viene en `.env.example`. Pasos adicionales: ninguno.
@@ -43,7 +43,7 @@ La suite completa tiene 120 pruebas y tarda unos 2,5 minutos porque incluye las 
 
 ## Cuentas de prueba
 
-Todas usan la contraseña `SEED_PASSWORD` del `.env` (por defecto `prueba123`), salvo el administrador, que usa `ADMIN_PASSWORD` (por defecto `admin123`). La semilla es idempotente: reiniciar la pila no duplica datos.
+Todas usan la contraseña `SEED_PASSWORD` del `.env` (por defecto `prueba123`), salvo el administrador, que usa `ADMIN_PASSWORD` (por defecto `admin123`). Son valores solo para laboratorio local; no los reutilice. La semilla es idempotente: reiniciar la pila no duplica datos.
 
 | Rol | Correo | Datos semilla asociados |
 |---|---|---|

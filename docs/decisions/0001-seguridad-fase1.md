@@ -3,7 +3,6 @@
 - **Estado:** Aceptado
 - **Fecha:** 2026-11-28
 - **Rama:** `feat/healthsync-modulos`
-- **Diseño relacionado:** `docs/superpowers/specs/2026-11-28-healthsync-modulos-design.md` (secciones 1, 4 y 6)
 
 ## Contexto
 
@@ -15,6 +14,10 @@ Criterios que pesaron en la decisión:
 - Entregar una aplicación con las vulnerabilidades heredadas intactas haría que la auditoría se centrara en defectos de la plantilla y no en las decisiones del grupo.
 - El tiempo hasta la entrega (2026-12-03) es corto y las unidades de trabajo deben ser pequeñas.
 - La aplicación maneja datos de salud ficticios (métricas, diagnósticos, notas), así que los fallos de control de acceso son especialmente graves.
+
+### Contexto de diseño
+
+La aplicación usa un `Blueprint` de Flask por módulo (`backend/app/rutas_*.py`), una capa pequeña de servicios compartidos (`backend/app/servicios/`: cuentas, créditos, archivos, wearables, alertas), tablas nuevas en `database/init/02-modulos.sql` y un solo binario C++ con dos modos (`validacion` y `alertas`) desplegado como dos servicios. Las rutas validan sesión y rol en el servidor y las consultas comprueban que el recurso pertenezca a quien lo pide. Los saldos son enteros no negativos (`CHECK`) y las operaciones sobre créditos y reservas usan transacciones con `SELECT ... FOR UPDATE`. Fechas y horas se guardan en UTC.
 
 ## Decisión
 
@@ -42,8 +45,8 @@ La columna "Verificación" nombra el archivo de `tests/` que cubre la correcció
 | S12 | Robot C++: `strcpy` en `char[64]` y `system()` con datos de usuarios | Se elimina `registrar_pendiente`; el log usa `std::cout`. Compilación con `-O2 -fstack-protector-strong -D_FORTIFY_SOURCE=2 -fPIE -pie`. | `make test` en la construcción de `worker/Dockerfile` (`worker/src/test_logica.cpp`); `tests/test_admin.py::test_robot_aprueba_profesional_completo` (marcada `lento`). |
 | S13 | Comparación del token interno con `!=` | `hmac.compare_digest`. | `tests/test_admin.py::test_interno_sin_token_401` |
 | S14 | MySQL, Mailpit y la web expuestos en todas las interfaces | Se publican solo en `127.0.0.1` (`docker-compose.yml`). | Sin prueba automática; se comprueba con `docker compose ps`. |
-| S15 | `.dockerignore` no excluye `.env` y el backend hace `COPY . .` | Se excluyen `.env`, `docs` y `entregas` de la imagen. | Sin prueba automática; se comprueba leyendo `.dockerignore`. |
-| S16 | Subida de archivos (nueva) | Magic bytes, límite de 2 MB (`MAX_CONTENT_LENGTH`), nombre UUID, almacenamiento fuera del web root y descarga solo para admin. | `tests/test_registro.py::test_registro_profesional_rechaza_archivo_falso`, `test_registro_profesional_rechaza_archivo_grande`; `tests/test_admin.py::test_paciente_no_accede_admin`, `test_admin_lista_y_ve_foto` |
+| S15 | `.dockerignore` no excluye `.env` y el backend hace `COPY . .` | Se excluyen `.env` (y `.env.*` salvo el ejemplo), `docs`, `tests`, `entregas` y `.superpowers` de la imagen. | Sin prueba automática; se comprueba leyendo `.dockerignore`. |
+| S16 | Subida de archivos (nueva) | Magic bytes, límite de 2 MB por archivo (`MAX_BYTES` en `servicios/archivos.py`) y de 3 MB por petición (`MAX_CONTENT_LENGTH`), nombre UUID, almacenamiento fuera del web root y descarga solo para admin. | `tests/test_registro.py::test_registro_profesional_rechaza_archivo_falso`, `test_registro_profesional_rechaza_archivo_grande`; `tests/test_admin.py::test_paciente_no_accede_admin`, `test_admin_lista_y_ve_foto` |
 | S17 | nginx publica `/api/internal/*` hacia el exterior, protegido solo por el token | nginx responde 404 en `/api/internal/`; los robots siguen llamando al backend por la red interna de Docker. | `tests/test_infra.py::test_internal_no_expuesto_por_nginx`, `test_internal_accesible_en_red_interna` |
 | S18 | El directorio público lista todas las cuentas activas, incluidos los pacientes | El directorio muestra solo profesionales activos (nombre y especialidad). | `tests/test_generales.py::test_directorio_solo_profesionales`, `tests/test_registro.py::test_directorio_muestra_especialidad` |
 

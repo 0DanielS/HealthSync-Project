@@ -23,7 +23,7 @@ RAIZ = Path(__file__).resolve().parent.parent
 # Directorios que nunca se incluyen (en cualquier nivel).
 DIRECTORIOS_EXCLUIDOS = {
     ".git", "node_modules", "dist", "__pycache__", ".venv", "venv", ".idea", ".vscode",
-    "entregas", ".pytest_cache", ".mypy_cache", "__MACOSX",
+    "entregas", ".pytest_cache", ".mypy_cache", "__MACOSX", ".superpowers", "superpowers",
 }
 # Archivos que nunca se incluyen.
 ARCHIVOS_EXCLUIDOS = [".env", ".env.*", "*.pyc", "*.o", ".DS_Store", "Thumbs.db", "*.zip", "*.log", "worker/robot"]
