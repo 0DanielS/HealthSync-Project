@@ -33,9 +33,19 @@ def cargar_configuracion() -> dict:
     return {
         "SECRET_KEY": os.environ.get("SECRET_KEY", "plantilla-secreta"),
         "SESSION_COOKIE_NAME": "sesion",
-        # El frontend revisa la cookie para saber si hay una sesión abierta.
-        "SESSION_COOKIE_HTTPONLY": False,
-        "PERMANENT_SESSION_LIFETIME": timedelta(days=30),
+        # HttpOnly: un XSS no puede leer la cookie; Lax frena CSRF entre sitios.
+        "SESSION_COOKIE_HTTPONLY": True,
+        "SESSION_COOKIE_SAMESITE": "Lax",
+        "PERMANENT_SESSION_LIFETIME": timedelta(hours=8),
+        # Lista blanca de orígenes para CORS.
+        "CORS_ORIGINS": [
+            o.strip()
+            for o in os.environ.get("CORS_ORIGINS", "http://127.0.0.1:5173").split(",")
+            if o.strip()
+        ],
+        "UPLOAD_DIR": Path(os.environ.get("UPLOAD_DIR", "/data/tarjetas")),
+        # 3 MB: margen para el multipart de un archivo de 2 MB.
+        "MAX_CONTENT_LENGTH": 3 * 1024 * 1024,
         "CASO": caso,
         "DB": parametros_db(),
         "WORKER_TOKEN": os.environ.get("WORKER_TOKEN", "worker-token"),

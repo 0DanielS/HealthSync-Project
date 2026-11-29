@@ -1,6 +1,5 @@
 """Fábrica de la aplicación Flask."""
 import logging
-import traceback
 
 from flask import Flask, jsonify, request
 from werkzeug.exceptions import HTTPException
@@ -22,13 +21,14 @@ def create_app() -> Flask:
 
     @app.after_request
     def cors(respuesta):
-        # Permite consumir la API desde el servidor de desarrollo de Vite u otros clientes.
+        # Solo orígenes de la lista blanca; reflejar cualquier Origin con credenciales sería inseguro.
         origen = request.headers.get("Origin")
-        if origen:
+        if origen and origen in app.config["CORS_ORIGINS"]:
             respuesta.headers["Access-Control-Allow-Origin"] = origen
             respuesta.headers["Access-Control-Allow-Credentials"] = "true"
             respuesta.headers["Access-Control-Allow-Headers"] = "Content-Type"
             respuesta.headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, DELETE, OPTIONS"
+            respuesta.headers.add("Vary", "Origin")
         return respuesta
 
     @app.errorhandler(HTTPException)
@@ -37,7 +37,8 @@ def create_app() -> Flask:
 
     @app.errorhandler(Exception)
     def error_inesperado(error):
+        # El detalle va al log; el cliente nunca ve trazas ni mensajes internos.
         app.logger.exception("Error no controlado")
-        return jsonify(error=str(error), tipo=type(error).__name__, traza=traceback.format_exc()), 500
+        return jsonify(error="Error interno del servidor."), 500
 
     return app

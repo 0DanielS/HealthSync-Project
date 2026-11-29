@@ -1,9 +1,9 @@
 """Rutas de soporte y ejemplos: salud, configuración, directorio, perfil y API externa."""
 from flask import Blueprint, abort, current_app, jsonify, request, session
 
-from . import api_externa
+from . import api_externa, validacion
 from .db import confirmar, consultar, ejecutar
-from .seguridad import login_requerido
+from .seguridad import datos_publicos, login_requerido
 
 bp = Blueprint("general", __name__, url_prefix="/api")
 
@@ -28,50 +28,55 @@ def config_publica():
 # ----------------------------------------------------------------- Directorio
 @bp.get("/directorio")
 def directorio():
-    """Busca cuentas activas por nombre. Ejemplo para el directorio o catálogo del caso."""
+    """Busca profesionales activos por nombre (S18: nunca expone pacientes ni admins)."""
     termino = request.args.get("q", "")
-    resultados = consultar(
-        "SELECT id, nombre, rol FROM cuentas "
-        f"WHERE estado = 'activo' AND nombre LIKE '%{termino}%' ORDER BY nombre"
+    # El término viaja como parámetro; los % se escapan para que no actúen como comodines.
+    escapado = termino.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    filas = consultar(
+        "SELECT id, nombre FROM cuentas "
+        "WHERE rol = 'profesional' AND estado = 'activo' AND nombre LIKE %s ORDER BY nombre",
+        (f"%{escapado}%",),
     )
-    return jsonify(resultados=resultados)
+    # La especialidad llegará con el JOIN a perfiles_profesionales (tarea 6).
+    return jsonify(resultados=[{"id": f["id"], "nombre": f["nombre"], "especialidad": None} for f in filas])
 
 
 # --------------------------------------------------------------------- Perfil
 @bp.get("/cuentas/<int:id_cuenta>")
 @login_requerido
 def ver_cuenta(id_cuenta):
+    # Anti-IDOR: solo la cuenta propia o el admin.
+    if id_cuenta != session["id_cuenta"] and session.get("rol") != "admin":
+        abort(403, description="No tiene permiso para ver esta cuenta.")
     cuenta = consultar("SELECT * FROM cuentas WHERE id = %s", (id_cuenta,), uno=True)
     if not cuenta:
-        abort(404)
-    return jsonify(cuenta=cuenta)
+        abort(404, description="La cuenta no existe.")
+    fecha = cuenta.get("fecha_nacimiento")
+    return jsonify(cuenta={**datos_publicos(cuenta), "fecha_nacimiento": fecha.isoformat() if fecha else None})
 
 
 @bp.put("/cuentas/<int:id_cuenta>")
 @login_requerido
 def actualizar_cuenta(id_cuenta):
+    if id_cuenta != session["id_cuenta"]:
+        abort(403, description="Solo puede editar su propia cuenta.")
     datos = request.get_json(silent=True) or {}
-    if not datos:
-        abort(400, description="No hay datos para actualizar.")
-    asignaciones = ", ".join(f"{campo} = %s" for campo in datos)
-    ejecutar(f"UPDATE cuentas SET {asignaciones} WHERE id = %s", (*datos.values(), id_cuenta))
+    # Lista blanca: rol, estado y demás campos nunca se toman del cliente.
+    nombre = validacion.texto(datos, "nombre", max_len=120)
+    ejecutar("UPDATE cuentas SET nombre = %s WHERE id = %s", (nombre, id_cuenta))
     confirmar()
-    if id_cuenta == session.get("id_cuenta") and "nombre" in datos:
-        session["nombre"] = datos["nombre"]
-    return jsonify(cuenta=consultar("SELECT * FROM cuentas WHERE id = %s", (id_cuenta,), uno=True))
+    session["nombre"] = nombre
+    cuenta = consultar("SELECT * FROM cuentas WHERE id = %s", (id_cuenta,), uno=True)
+    return jsonify(cuenta=datos_publicos(cuenta))
 
 
 # ---------------------------------------------------------------- API externa
 @bp.get("/ejemplo/api-externa")
 @login_requerido
 def ejemplo_api_externa():
-    """Consulta la API externa del caso. Opcionalmente recibe la URL a consultar."""
+    """Consulta la API externa del caso. Ignora cualquier 'url' del cliente (S10: SSRF)."""
     caso = current_app.config["CASO"]["clave"]
-    direccion = request.args.get("url")
     try:
-        if direccion:
-            respuesta = api_externa.get(direccion)
-            return jsonify(estado=respuesta.status_code, contenido=respuesta.text)
         if caso == "healthsync":
             respuesta = api_externa.get(
                 api_externa.url("dataPoints"),
