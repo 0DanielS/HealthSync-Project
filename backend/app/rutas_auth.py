@@ -16,11 +16,15 @@ bp = Blueprint("auth", __name__, url_prefix="/api/auth")
 
 
 _TARJETA = re.compile(r"^[A-Za-z0-9-]{4,20}$")
+# Hash de relleno: si la cuenta no existe se verifica igual, para que el tiempo de respuesta
+# no delate qué correos están registrados.
+_HASH_RELLENO = hash_password("relleno-sin-cuenta")
 
 
 @bp.post("/registro")
 def registro():
-    datos = validacion.cuerpo()
+    # Única ruta que acepta multipart (sube la foto de la tarjeta profesional).
+    datos = validacion.cuerpo_multipart()
     nombre = validacion.texto(datos, "nombre", max_len=120)
     email = validacion.email(datos)
     password = validacion.password(datos)
@@ -107,7 +111,10 @@ def ingresar():
     password = str(datos.get("password", ""))
 
     cuenta = consultar("SELECT * FROM cuentas WHERE email = %s", (email,), uno=True)
-    if not cuenta or not verificar_password(cuenta["password_hash"], password):
+    hash_guardado = cuenta["password_hash"] if cuenta else _HASH_RELLENO
+    # Se evalúa siempre (sin cortocircuito) para igualar el costo con y sin cuenta.
+    clave_correcta = verificar_password(hash_guardado, password)
+    if not cuenta or not clave_correcta:
         return jsonify(error="Correo o contraseña incorrectos."), 401
     if cuenta["estado"] != "activo":
         return jsonify(error=f"La cuenta está en estado '{cuenta['estado']}'."), 403
@@ -120,7 +127,7 @@ def ingresar():
     return jsonify(usuario=datos_publicos(cuenta))
 
 
-@bp.route("/salir", methods=["GET", "POST"])
+@bp.post("/salir")
 def salir():
     session.clear()
     return jsonify(mensaje="Sesión cerrada.")

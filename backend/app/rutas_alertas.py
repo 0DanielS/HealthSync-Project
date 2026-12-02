@@ -4,7 +4,7 @@ from datetime import datetime
 from flask import Blueprint, abort, jsonify, session
 
 from . import validacion
-from .db import confirmar, consultar, ejecutar, ejecutar_filas
+from .db import conexion, confirmar, consultar, ejecutar, ejecutar_filas
 from .seguridad import cuenta_activa_requerida, rol_requerido
 from .servicios.alertas import profesional_vinculado
 from .servicios.wearables import TIPOS
@@ -14,6 +14,8 @@ bp = Blueprint("alertas", __name__, url_prefix="/api/alertas")
 OPERADORES = ("mayor", "menor")
 MAX_UMBRAL = 100000
 MAX_DISPAROS = 100
+# Tope por paciente: cada alerta puede generar correos, así que limita el volumen que se puede provocar.
+MAX_ALERTAS = 20
 
 _SELECT_ALERTA = "SELECT id, tipo, operador, umbral, notificar_profesional, profesional_id, activa FROM alertas "
 
@@ -63,18 +65,31 @@ def crear():
         profesional_id = validacion.entero(datos, "profesional_id", minimo=1, maximo=2**63 - 1)
         if not profesional_vinculado(session["id_cuenta"], profesional_id):
             abort(400, description="El profesional no tiene una cita vigente con usted.")
-    nuevo_id = ejecutar(
-        "INSERT INTO alertas (paciente_id, tipo, operador, umbral, notificar_profesional, profesional_id) "
-        "VALUES (%s, %s, %s, %s, %s, %s)",
-        (session["id_cuenta"], tipo, operador, umbral, notificar, profesional_id),
-    )
-    confirmar()
+    try:
+        # Se serializa por paciente: sin el bloqueo, peticiones simultáneas podrían pasar el tope.
+        consultar("SELECT id FROM cuentas WHERE id = %s FOR UPDATE", (session["id_cuenta"],), uno=True)
+        total = consultar(
+            "SELECT COUNT(*) AS n FROM alertas WHERE paciente_id = %s FOR SHARE", (session["id_cuenta"],), uno=True
+        )["n"]
+        if total >= MAX_ALERTAS:
+            conexion().rollback()
+            return jsonify(error=f"Máximo {MAX_ALERTAS} alertas por paciente."), 409
+        nuevo_id = ejecutar(
+            "INSERT INTO alertas (paciente_id, tipo, operador, umbral, notificar_profesional, profesional_id) "
+            "VALUES (%s, %s, %s, %s, %s, %s)",
+            (session["id_cuenta"], tipo, operador, umbral, notificar, profesional_id),
+        )
+        confirmar()
+    except Exception:
+        conexion().rollback()
+        raise
     return jsonify(alerta=_alerta_json(_obtener(nuevo_id, session["id_cuenta"]))), 201
 
 
 @bp.put("/<int:alerta_id>")
 @rol_requerido("paciente")
 def cambiar_estado(alerta_id):
+    cuenta_activa_requerida()
     datos = validacion.cuerpo()
     if "activa" not in datos:
         abort(400, description="El campo 'activa' es obligatorio.")
@@ -90,6 +105,7 @@ def cambiar_estado(alerta_id):
 @bp.delete("/<int:alerta_id>")
 @rol_requerido("paciente")
 def borrar(alerta_id):
+    cuenta_activa_requerida()
     if not ejecutar_filas("DELETE FROM alertas WHERE id = %s AND paciente_id = %s", (alerta_id, session["id_cuenta"])):
         abort(404, description="Alerta no encontrada.")
     confirmar()

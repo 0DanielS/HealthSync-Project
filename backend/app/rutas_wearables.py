@@ -7,7 +7,7 @@ from flask import Blueprint, jsonify, request, session
 from . import validacion
 from .api_externa import ErrorApiExterna
 from .db import confirmar, conexion, consultar, ejecutar, ejecutar_filas
-from .seguridad import rol_requerido
+from .seguridad import cuenta_activa_requerida, rol_requerido
 from .servicios.wearables import TIPOS, listar_metricas, resumen_metricas, sincronizar_paciente
 
 registro = logging.getLogger(__name__)
@@ -47,6 +47,7 @@ def ver_dispositivo():
 @bp.post("/dispositivo")
 @rol_requerido("paciente")
 def vincular():
+    cuenta_activa_requerida()
     datos = validacion.cuerpo()
     # Los límites respetan las columnas de la tabla (proveedor 50, identificador 100).
     proveedor = validacion.texto(datos, "proveedor", max_len=50)
@@ -75,6 +76,7 @@ def vincular():
 @bp.delete("/dispositivo")
 @rol_requerido("paciente")
 def desvincular():
+    cuenta_activa_requerida()
     ejecutar_filas("DELETE FROM dispositivos WHERE paciente_id = %s", (session["id_cuenta"],))
     confirmar()
     return "", 204
@@ -83,6 +85,7 @@ def desvincular():
 @bp.post("/sincronizar")
 @rol_requerido("paciente")
 def sincronizar():
+    cuenta_activa_requerida()
     paciente_id = session["id_cuenta"]
     if not _dispositivo(paciente_id):
         return jsonify(error="No hay un dispositivo vinculado."), 409

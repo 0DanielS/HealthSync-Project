@@ -3,7 +3,7 @@ from flask import Blueprint, abort, current_app, jsonify, request, session
 
 from . import api_externa, validacion
 from .db import confirmar, consultar, ejecutar
-from .seguridad import datos_publicos, login_requerido
+from .seguridad import cuenta_activa_requerida, datos_publicos, login_requerido
 
 bp = Blueprint("general", __name__, url_prefix="/api")
 
@@ -21,7 +21,6 @@ def config_publica():
         caso=caso["clave"],
         nombre=caso["nombre"],
         roles=caso["roles"],
-        api_externa=current_app.config["EXTERNAL_API_BASE_URL"],
     )
 
 
@@ -62,6 +61,7 @@ def ver_cuenta(id_cuenta):
 def actualizar_cuenta(id_cuenta):
     if id_cuenta != session["id_cuenta"]:
         abort(403, description="Solo puede editar su propia cuenta.")
+    cuenta_activa_requerida()
     datos = validacion.cuerpo()
     # Lista blanca: rol, estado y demás campos nunca se toman del cliente.
     nombre = validacion.texto(datos, "nombre", max_len=120)
@@ -90,5 +90,7 @@ def ejemplo_api_externa():
             {"model": "simulado/eco-1", "messages": [{"role": "user", "content": "Hola desde la plantilla"}]},
         )
         return jsonify(fuente="OpenRouter (simulada)", respuesta=respuesta.json()["choices"][0]["message"]["content"])
-    except api_externa.ErrorApiExterna as error:
-        return jsonify(error=f"La API externa no respondió: {error}"), 502
+    except api_externa.ErrorApiExterna:
+        # El detalle (URL interna, causa) solo va al log.
+        current_app.logger.exception("La API externa no respondió")
+        return jsonify(error="La API externa no respondió."), 502

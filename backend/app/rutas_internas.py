@@ -1,7 +1,8 @@
 """Endpoints internos para el robot C++ (servicio "worker").
 
 Cada petición debe traer el encabezado X-Internal-Token con el valor de WORKER_TOKEN.
-Rutas del robot de validación de profesionales.
+Rutas del robot de validación (aprobar profesionales, sincronizar wearables) y del de alertas
+(evaluables y disparo).
 """
 import hmac
 import logging
@@ -14,7 +15,7 @@ from .servicios.cuentas import activar_cuenta
 from .servicios.wearables import pacientes_con_dispositivo, sincronizar_paciente
 
 registro = logging.getLogger(__name__)
-bp =Blueprint("interno", __name__, url_prefix="/api/internal")
+bp = Blueprint("interno", __name__, url_prefix="/api/internal")
 
 
 @bp.before_request
@@ -22,7 +23,8 @@ def verificar_token():
     # Comparación en tiempo constante: evita adivinar el token por tiempos de respuesta.
     recibido = request.headers.get("X-Internal-Token", "").encode()
     esperado = current_app.config["WORKER_TOKEN"].encode()
-    if not hmac.compare_digest(recibido, esperado):
+    # Token vacío = mal configurado: se cierra el acceso en vez de aceptar un encabezado vacío.
+    if not esperado or not hmac.compare_digest(recibido, esperado):
         abort(401)
 
 

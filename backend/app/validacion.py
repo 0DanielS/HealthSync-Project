@@ -10,6 +10,11 @@ _ENTERO = re.compile(r"^-?\d+$")
 _FECHA = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 # Offset obligatorio: sin él la hora sería ambigua y no se puede pasar a UTC.
 _CON_ZONA = re.compile(r"(Z|[+-]\d{2}:?\d{2})$", re.IGNORECASE)
+# Caracteres de control: rompen cabeceras de correo (asunto, destinatario) y registros de log.
+_CONTROL = re.compile(r"[\x00-\x1f\x7f]")
+_CONTROL_SIN_SALTOS = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
+# Una sola dirección: sin separadores de destinatarios, comillas, paréntesis ni espacios.
+_EMAIL = re.compile(r'^[^@\s,;<>"()\[\]\\]+@[^@\s,;<>"()\[\]\\]+\.[^@\s,;<>"()\[\]\\]+$')
 
 
 def _rechazar(campo: str, motivo: str):
@@ -17,22 +22,36 @@ def _rechazar(campo: str, motivo: str):
 
 
 def cuerpo() -> dict:
-    """Cuerpo de la petición como dict: JSON, o formulario/multipart si no hay JSON."""
+    """Cuerpo JSON como dict. Los formularios se rechazan: un <form> de otro sitio no puede enviar JSON."""
+    if not request.is_json:
+        abort(415, description="Se esperaba JSON.")
     datos = request.get_json(silent=True)
-    if isinstance(datos, dict):
-        return datos
-    # JSON presente pero no objeto (lista, número...): se rechaza en vez de ignorarlo.
-    if datos is not None:
+    # JSON mal formado o que no es un objeto (lista, número...): se rechaza en vez de ignorarlo.
+    if not isinstance(datos, dict):
         abort(400, description="Cuerpo de la petición inválido.")
+    return datos
+
+
+def cuerpo_multipart() -> dict:
+    """Solo para el registro, que sube una foto: acepta multipart además de JSON."""
+    if request.is_json:
+        return cuerpo()
+    if request.mimetype != "multipart/form-data":
+        abort(415, description="Se esperaba JSON o multipart.")
     return request.form.to_dict()
 
 
-def texto(datos: dict, campo: str, *, max_len: int, obligatorio: bool = True, min_len: int = 0) -> str:
+def texto(
+    datos: dict, campo: str, *, max_len: int, obligatorio: bool = True, min_len: int = 0, multilinea: bool = False
+) -> str:
     valor = datos.get(campo)
     if valor is None:
         valor = ""
     if not isinstance(valor, str):
         _rechazar(campo, "debe ser texto")
+    # Con multilinea se permiten \n, \r y \t (notas clínicas); el resto de controles siempre se rechaza.
+    if (_CONTROL_SIN_SALTOS if multilinea else _CONTROL).search(valor):
+        _rechazar(campo, "no puede contener caracteres de control")
     valor = valor.strip()
     if not valor:
         if obligatorio:
@@ -142,7 +161,7 @@ def email(datos: dict, campo: str = "email") -> str:
     if not isinstance(valor, str):
         _rechazar(campo, "debe ser texto")
     valor = valor.strip().lower()
-    if "@" not in valor:
+    if not _EMAIL.match(valor) or _CONTROL.search(valor):
         _rechazar(campo, "no es un correo válido")
     if len(valor) > 254:
         _rechazar(campo, "no puede superar 254 caracteres")

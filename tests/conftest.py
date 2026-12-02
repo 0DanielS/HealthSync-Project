@@ -53,8 +53,14 @@ def registrar_profesional(email: str, *, con_foto: bool = True, **extra) -> requ
         "especialidad": "Cardiología",
         **extra,
     }
-    archivos = {"foto_tarjeta": ("tarjeta.png", PNG_MINIMO, "image/png")} if con_foto else None
-    return requests.post(f"{API}/auth/registro", data=campos, files=archivos, timeout=TIMEOUT)
+    archivos = {"foto_tarjeta": ("tarjeta.png", PNG_MINIMO, "image/png")} if con_foto else {}
+    # Sin foto se manda igual multipart (como FormData del navegador): requests usaría urlencoded
+    # si no hubiera archivos, y el backend ya no acepta formularios urlencoded.
+    return requests.post(
+        f"{API}/auth/registro",
+        files={**{k: (None, v) for k, v in campos.items()}, **archivos},
+        timeout=TIMEOUT,
+    )
 
 
 def sesion() -> requests.Session:
@@ -96,7 +102,7 @@ def esperar(condicion: Callable[[], bool], segundos: float) -> bool:
 
 
 def fondear(email_destino: str, monto: int) -> None:
-    """Da créditos a una cuenta de prueba desde `banco@healthsync.test` (semilla con saldo renovable).
+    """Da créditos a una cuenta de prueba desde `banco@healthsync.test` (cuenta de la semilla con saldo).
 
     No hay API de carga y los pacientes semilla se agotarían con corridas repetidas.
     """

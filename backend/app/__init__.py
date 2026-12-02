@@ -1,7 +1,7 @@
 """Fábrica de la aplicación Flask."""
 import logging
 
-from flask import Flask, jsonify, request
+from flask import Flask, abort, jsonify, request
 from werkzeug.exceptions import HTTPException
 
 from . import (
@@ -35,6 +35,24 @@ def create_app() -> Flask:
     app.register_blueprint(rutas_consultas.bp)
     app.register_blueprint(rutas_alertas.bp)
     app.teardown_appcontext(db.cerrar)
+
+    @app.before_request
+    def verificar_origen():
+        """Defensa CSRF en profundidad: rechaza escrituras que el navegador marca como de otro sitio.
+
+        Sin Origin ni Sec-Fetch-Site (curl, robots, pruebas) la petición pasa: esos clientes no
+        llevan la cookie de un navegador ajeno. El robot usa /api/internal con su propio token.
+        """
+        if request.method not in ("POST", "PUT", "PATCH", "DELETE"):
+            return
+        if not request.path.startswith("/api/") or request.path.startswith("/api/internal/"):
+            return
+        sitio = request.headers.get("Sec-Fetch-Site")
+        if sitio and sitio not in ("same-origin", "none"):
+            abort(403, description="Origen no permitido.")
+        origen = request.headers.get("Origin")
+        if origen and origen != request.host_url.rstrip("/") and origen not in app.config["CORS_ORIGINS"]:
+            abort(403, description="Origen no permitido.")
 
     @app.after_request
     def cors(respuesta):

@@ -9,15 +9,17 @@ log = logging.getLogger(__name__)
 
 
 def enviar(destinatario: str, asunto: str, cuerpo: str) -> bool:
-    mensaje = EmailMessage()
-    mensaje["From"] = current_app.config["MAIL_FROM"]
-    mensaje["To"] = destinatario
-    mensaje["Subject"] = asunto
-    mensaje.set_content(cuerpo)
     try:
+        # Armar el mensaje también va dentro del try: EmailMessage lanza ValueError con cabeceras
+        # que traen saltos de línea, y un correo fallido nunca debe tumbar la petición ya confirmada.
+        mensaje = EmailMessage()
+        mensaje["From"] = current_app.config["MAIL_FROM"]
+        mensaje["To"] = destinatario
+        mensaje["Subject"] = asunto
+        mensaje.set_content(cuerpo)
         with smtplib.SMTP(current_app.config["SMTP_HOST"], current_app.config["SMTP_PORT"], timeout=5) as smtp:
             smtp.send_message(mensaje)
         return True
-    except (OSError, smtplib.SMTPException):
+    except (OSError, smtplib.SMTPException, ValueError):
         log.exception("No se pudo enviar el correo '%s'", asunto)
         return False
