@@ -5,10 +5,10 @@
 ## Datos del grupo
 
 - **Grupo:** <!-- COMPLETAR: p. ej. grupo03 -->
-- **Integrantes:** <!-- COMPLETAR: nombres -->
+- **Integrantes:** Nestor Alejandro Rodriguez, Carlos Daniel Sandoval
 - **Caso:** healthsync
 - **Versión entregada:** <!-- COMPLETAR: hash del commit final antes de empaquetar (git rev-parse --short HEAD) -->
-- **Fecha:** <!-- COMPLETAR: AAAA-MM-DD -->
+- **Fecha:** 2026-12-03
 
 ## Cómo levantar la aplicación
 

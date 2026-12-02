@@ -6,15 +6,14 @@ Todo corre con Docker Compose: frontend Vue servido por nginx, backend Flask, My
 
 - Enunciado y datos del caso: [`casos/healthsync`](casos/healthsync/README.md).
 - Ficha de entrega (cuentas, estado de módulos, limitaciones): [`ENTREGA.md`](ENTREGA.md).
-- Decisión de seguridad de la fase 1: [`docs/decisions/0001-seguridad-fase1.md`](docs/decisions/0001-seguridad-fase1.md).
-- Si usted es el **grupo auditor** y recibió el ZIP de otro grupo: lea [`GUIA_AUDITOR.md`](GUIA_AUDITOR.md).
+- Decisiones de seguridad (ADR): [`docs/decisions/0001-seguridad-fase1.md`](docs/decisions/0001-seguridad-fase1.md).
+- Guía para levantar y auditar esta aplicación: [`GUIA_AUDITOR.md`](GUIA_AUDITOR.md).
 
 ## Requisitos
 
 - Docker Desktop (Windows o macOS) o Docker Engine con el complemento Compose v2 (Linux).
 - Unos 4 GB libres en disco (se descargan imágenes base y librerías).
 - Los puertos **8080**, **8025** y **3306** libres en `127.0.0.1`.
-- Python 3 en la máquina, solo para el script `empaquetar.py`. Si no lo tiene, vea "Sin Python en la máquina" al final.
 
 Las imágenes se construyen en la máquina de cada persona, así que funcionan en procesadores Intel/AMD y ARM (Apple Silicon).
 
@@ -51,7 +50,7 @@ Si prefiere ver los logs en la terminal, use `docker compose up --build` sin `-d
 
 | Variable | Para qué sirve |
 |---|---|
-| `CASO` | Caso activo (`healthsync`). Selecciona `casos/<caso>/caso.json`. |
+| `CASO` | Debe quedar en `healthsync`. Carga roles, cuentas de prueba y API externa desde `casos/healthsync/caso.json`. |
 | `SECRET_KEY` | Firma de la cookie de sesión (32+ caracteres). Vacía = la app genera una clave aleatoria y la guarda en el volumen `archivos`. |
 | `MYSQL_ROOT_PASSWORD`, `MYSQL_DATABASE` | Credenciales y nombre de la base. |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Cuenta de administrador que crea la semilla. |
@@ -138,7 +137,7 @@ Todas las rutas cuelgan de `/api`. "Sesión" significa cualquier usuario con ses
 Las pruebas de backend son de integración: pegan a la aplicación levantada por HTTP. Con la pila arriba:
 
 ```bash
-# Suite completa: 120 pruebas, unos 2,5 minutos (incluye las que esperan a los robots)
+# Suite completa: 145 pruebas, unos 2,5 minutos (incluye las que esperan a los robots)
 docker compose --profile pruebas run --rm pruebas pytest -q tests
 
 # Versión rápida: omite las pruebas marcadas "lento" (las que esperan a los robots)
@@ -200,7 +199,7 @@ worker/src/             Robot C++: logica.hpp (lógica pura), robot.cpp (HTTP y 
 mock-api/               Simulador de la API externa
 tests/                  Pruebas de integración (pytest)
 docs/decisions/         Registros de decisiones de arquitectura (ADR)
-scripts/                empaquetar.py
+scripts/                Utilidades del proyecto
 ```
 
 ## Cómo extender
@@ -213,15 +212,6 @@ scripts/                empaquetar.py
 
 **Vistas.** Agregue componentes en `frontend/src/views/` y rutas en `frontend/src/router/index.js` (con `meta.roles`; el backend sigue siendo la autoridad). Para desarrollar con recarga en caliente, levante el resto con Docker y ejecute `npm install` y `npm run dev` dentro de `frontend/` (abre en `http://127.0.0.1:5173`).
 
-## Entrega (fase 1)
-
-1. Diligencie `ENTREGA.md` (grupo, integrantes, fecha y versión).
-2. Verifique que la aplicación arranca desde cero: `docker compose down -v && docker compose up --build -d`, y corra las pruebas.
-3. Genere el ZIP: `python scripts/empaquetar.py --grupo grupo03`.
-4. Suba a la plataforma el ZIP (`entregas/*.zip`) y registre la huella SHA-256 que imprime el script.
-
-El script excluye los secretos locales (`.env`), `node_modules`, `dist`, `.git`, las carpetas de trabajo local (`.superpowers`, `superpowers`), `entregas` y los compilados.
-
 ## Problemas comunes
 
 - **El puerto 8080, 8025 o 3306 está ocupado.** Cambie el puerto de la izquierda en la sección `ports` del servicio en `docker-compose.yml`.
@@ -232,11 +222,3 @@ El script excluye los secretos locales (`.env`), `node_modules`, `dist`, `.git`,
 - **Una prueba falla por saldo o datos repetidos.** Las pruebas consumen créditos y crean datos: recree el volumen (`docker compose down -v && docker compose up --build -d`) y vuelva a correr.
 - **Las pruebas no encuentran la aplicación.** Asegúrese de que la pila está arriba (`docker compose ps`) antes de `docker compose --profile pruebas run ...`.
 - **No llegan correos.** Todo el correo va a Mailpit (http://localhost:8025); no sale a Internet.
-
-## Sin Python en la máquina
-
-Puede usar el Python de Docker. En Linux, macOS o PowerShell, desde la raíz del proyecto:
-
-```bash
-docker run --rm -v "${PWD}:/p" -w /p python:3.13-slim python scripts/empaquetar.py --grupo grupo03
-```
