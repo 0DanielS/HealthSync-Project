@@ -52,11 +52,11 @@ Si prefiere ver los logs en la terminal, use `docker compose up --build` sin `-d
 | Variable | Para qué sirve |
 |---|---|
 | `CASO` | Caso activo (`healthsync`). Selecciona `casos/<caso>/caso.json`. |
-| `SECRET_KEY` | Firma de la cookie de sesión. |
+| `SECRET_KEY` | Firma de la cookie de sesión (32+ caracteres). Vacía = la app genera una clave aleatoria y la guarda en el volumen `archivos`. |
 | `MYSQL_ROOT_PASSWORD`, `MYSQL_DATABASE` | Credenciales y nombre de la base. |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Cuenta de administrador que crea la semilla. |
 | `SEED_PASSWORD` | Contraseña de las demás cuentas de prueba. |
-| `CORS_ORIGINS` | Orígenes permitidos para CORS, separados por comas (por defecto el servidor de Vite, `http://127.0.0.1:5173`). |
+| `CORS_ORIGINS` | Orígenes permitidos para CORS, separados por comas (vacía por defecto; solo el servidor de desarrollo de Vite, `http://127.0.0.1:5173`, la necesita). |
 | `WORKER_TOKEN` | Token compartido entre los robots y `/api/internal/*`. |
 | `WORKER_VALIDACION_SEGUNDOS` | Intervalo del robot de validación (60 por defecto). |
 | `WORKER_ALERTAS_SEGUNDOS` | Intervalo del robot de alertas (1 por defecto). |

@@ -81,18 +81,29 @@ Mientras `profesional3` y `profesional4` están pendientes no aparecen en el dir
 
 Seguridad (decisión documentada en `docs/decisions/0001-seguridad-fase1.md`; se corrigieron las vulnerabilidades graves heredadas de la plantilla, pero esto queda abierto a propósito):
 
-- **Sin tokens CSRF.** Se mitiga en parte con la cookie `SameSite=Lax` y con que las rutas que cambian estado esperan JSON o multipart.
+- **Sin tokens CSRF.** Se mitiga con la cookie `SameSite=Lax`, con que todas las rutas que cambian estado exigen cuerpo JSON (solo `POST /auth/registro` acepta además multipart, por la foto; un formulario urlencoded recibe 415) y con una comprobación de `Origin` / `Sec-Fetch-Site` que rechaza con 403 las escrituras de otro origen. No es un token anti-CSRF: depende de que el navegador envíe esas cabeceras.
 - **Sin rate limiting ni bloqueo por intentos fallidos** en el inicio de sesión (fuerza bruta posible).
 - **Sin cabeceras de seguridad** (CSP, HSTS).
 - **Sin cifrado en reposo** de los datos clínicos en MySQL.
 - Sin autenticación multifactor.
+
+Riesgos aceptados en la fase 1 (conocidos y fuera de alcance):
+
+- **Correo sin límite por intervalo.** Cada paciente tiene un tope de 20 alertas, pero no hay límite de correos por unidad de tiempo: una alerta puede enviar un correo por cada lectura que la cumpla (saturación del robot y del buzón).
+- **Granjas de referidos.** Cuentas desechables pueden registrarse con un mismo código para acumular puntos (+10 por referido).
+- **Sesión sin estado.** La cookie firmada vale hasta que vence (8 h); no hay lista de revocación, así que una cookie robada sigue siendo válida aunque el usuario salga.
+- **Backend como root y MySQL como root.** El contenedor del backend corre como root y la aplicación se conecta a MySQL con la cuenta `root`.
+- **Aprobación automática solo por completitud**, como pide el enunciado del caso: el robot no verifica que la tarjeta profesional sea auténtica.
+- **Endurecimiento extra de contenedores y robots** (usuario sin privilegios, sistema de archivos de solo lectura, límites de recursos) no aplicado.
+
+Controles añadidos en la ronda final de revisión: clave de sesión generada (nunca la pública del repositorio), exigencia de JSON y comprobación de origen, validación estricta de correo y de caracteres de control, tope de 20 alertas por paciente, salida solo por `POST`, hash de relleno en el login (sin enumeración por tiempos), token interno que falla cerrado, `CORS_ORIGINS` vacío por defecto y horizonte de 90 días para las franjas.
 
 Funcionales:
 
 - **No hay pasarela de pagos.** Los créditos solo se obtienen por la semilla o por transferencias entre usuarios.
 - **El plan premium es solo una marca** con fecha de vencimiento; no otorga beneficios.
 - **Sin videollamada.** "Realizar la consulta" es abrir la cita, ver las métricas (con consentimiento) y registrar notas y diagnóstico.
-- **La sincronización automática de wearables es serial** sobre todos los pacientes con dispositivo; con muchos dispositivos un ciclo de 60 s podría tardar más que el intervalo.
+- **La sincronización automática de wearables es serial** sobre todos los pacientes con dispositivo; con muchos dispositivos un ciclo de 60 s podría tardar más que el intervalo. La llamada del robot caduca a los 15 s (`CURLOPT_TIMEOUT`, el log dice "respondió 0") aunque el backend siga y termine el trabajo.
 - **La tarifa vigente del profesional no se muestra en la interfaz**: el formulario de tarifa parte de 20 (el valor por defecto) aunque la tarifa guardada sea otra.
 - **No hay pruebas unitarias de frontend**; se verifica con `npm run build` y recorrido manual. Las pruebas de backend son de integración contra la pila levantada, y no se mide cobertura en porcentaje.
 - Las pruebas automáticas crean datos y consumen créditos del banco de pruebas; conviene recrear el volumen antes de una corrida completa.
