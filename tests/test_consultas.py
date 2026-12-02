@@ -92,17 +92,18 @@ def test_flujo_completo():
 
     n = prof.put(
         f"{API}/consultas/citas/{cita['id']}/notas",
-        json={"diagnostico": "Taquicardia leve", "notas": "Control en 2 semanas", "completar": True},
+        json={"diagnostico": "Taquicardia leve", "notas": "Control en 2 semanas"},
         timeout=TIMEOUT,
     )
     assert n.status_code == 200, n.text
-    assert n.json()["cita"]["estado"] == "completada"
+    # La cita es de mañana: aún no se puede cerrar (ver test_completar_antes_de_empezar_409).
+    assert n.json()["cita"]["estado"] == "confirmada"
 
     for s in (pac, prof):
         historial = s.get(f"{API}/consultas/citas", timeout=TIMEOUT).json()["citas"]
         fila = next(c for c in historial if c["id"] == cita["id"])
         assert fila["diagnostico"] == "Taquicardia leve" and fila["costo"] == TARIFA
-        assert fila["estado"] == "completada" and fila["inicio"] == manana(10)
+        assert fila["estado"] == "confirmada" and fila["inicio"] == manana(10)
     # Cada lado ve a su contraparte.
     assert historial[0]["contraparte"]["nombre"]
     assert pac.get(f"{API}/consultas/citas/{cita['id']}", timeout=TIMEOUT).status_code == 200
@@ -213,8 +214,44 @@ def test_cancelar_reembolsa_y_libera():
 def test_notas_en_cita_cancelada_409():
     prof, pac, cita_id, _ = cita_reservada()
     assert pac.post(f"{API}/consultas/citas/{cita_id}/cancelar", timeout=TIMEOUT).status_code == 200
-    r = prof.put(f"{API}/consultas/citas/{cita_id}/notas", json={"diagnostico": "x", "completar": True}, timeout=TIMEOUT)
+    r = prof.put(f"{API}/consultas/citas/{cita_id}/notas", json={"diagnostico": "x"}, timeout=TIMEOUT)
     assert r.status_code == 409
+
+
+def _notas(prof, cita_id, **cuerpo):
+    return prof.put(f"{API}/consultas/citas/{cita_id}/notas", json=cuerpo, timeout=TIMEOUT)
+
+
+def test_notas_parciales_conservan_lo_guardado():
+    prof, _, cita_id, _ = cita_reservada()
+    r = _notas(prof, cita_id, diagnostico="Arritmia", notas="Línea 1\nLínea 2")
+    assert r.status_code == 200, r.text
+    assert r.json()["cita"]["notas"] == "Línea 1\nLínea 2"  # los saltos de línea se aceptan en notas
+    # Solo notas: el diagnóstico se conserva.
+    r = _notas(prof, cita_id, notas="Nueva")
+    assert r.json()["cita"]["diagnostico"] == "Arritmia" and r.json()["cita"]["notas"] == "Nueva"
+    # Cuerpo vacío o solo completar (rechazado por futura): nada se borra.
+    assert _notas(prof, cita_id).json()["cita"]["diagnostico"] == "Arritmia"
+    assert _notas(prof, cita_id, completar=True).status_code == 409
+    cita = prof.get(f"{API}/consultas/citas/{cita_id}", timeout=TIMEOUT).json()["cita"]
+    assert cita["diagnostico"] == "Arritmia" and cita["notas"] == "Nueva" and cita["estado"] == "confirmada"
+    # Un campo presente y vacío sí lo borra.
+    assert _notas(prof, cita_id, diagnostico="").json()["cita"]["diagnostico"] is None
+
+
+def test_completar_antes_de_empezar_409():
+    prof, pac, cita_id, _ = cita_reservada()
+    r = _notas(prof, cita_id, diagnostico="x", completar=True)
+    assert r.status_code == 409 and r.json() == {"error": "La cita aún no ha comenzado."}
+    # La cita sigue confirmada: el paciente puede cancelar y recibe el reembolso.
+    assert pac.post(f"{API}/consultas/citas/{cita_id}/cancelar", timeout=TIMEOUT).status_code == 200
+    assert saldo(pac) == TARIFA
+
+
+def test_notas_con_caracteres_de_control_400():
+    prof, _, cita_id, _ = cita_reservada()
+    assert _notas(prof, cita_id, diagnostico="a\nb").status_code == 400
+    assert _notas(prof, cita_id, notas="a\x00b").status_code == 400
 
 
 def test_notas_validan_longitud():

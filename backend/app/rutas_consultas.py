@@ -18,6 +18,8 @@ bp = Blueprint("consultas", __name__, url_prefix="/api/consultas")
 DURACION = timedelta(minutes=30)
 MAX_DIAGNOSTICO = 255
 MAX_NOTAS = 5000
+# Las franjas se publican con poca antelación; el tope además evita fechas fuera del rango de datetime.
+HORIZONTE_FRANJAS = timedelta(days=90)
 
 _SELECT_CITA = (
     "SELECT ci.id, ci.franja_id, ci.paciente_id, ci.profesional_id, ci.inicio_cita, ci.fin_cita, ci.costo, "
@@ -100,6 +102,8 @@ def crear_franja():
         abort(400, description="El campo 'inicio' debe caer en minuto 0 o 30 y sin segundos.")
     if inicio <= _ahora():
         abort(400, description="El campo 'inicio' debe estar en el futuro.")
+    if inicio > _ahora() + HORIZONTE_FRANJAS:
+        abort(400, description="El campo 'inicio' no puede superar los 90 días a futuro.")
     fin = inicio + DURACION
     try:
         id_franja = ejecutar(
@@ -316,8 +320,17 @@ def metricas_paciente(cita_id: int):
 def notas(cita_id: int):
     yo = cuenta_activa_requerida()["id"]
     datos = validacion.cuerpo()
-    diagnostico = validacion.texto(datos, "diagnostico", max_len=MAX_DIAGNOSTICO, obligatorio=False)
-    texto_notas = validacion.texto(datos, "notas", max_len=MAX_NOTAS, obligatorio=False)
+    # Solo se actualizan los campos presentes: un {"completar": true} no debe borrar lo ya guardado.
+    diagnostico = (
+        validacion.texto(datos, "diagnostico", max_len=MAX_DIAGNOSTICO, obligatorio=False)
+        if "diagnostico" in datos
+        else None
+    )
+    texto_notas = (
+        validacion.texto(datos, "notas", max_len=MAX_NOTAS, obligatorio=False, multilinea=True)
+        if "notas" in datos
+        else None
+    )
     completar = validacion.booleano(datos, "completar")
     try:
         cita = _obtener_cita(cita_id, bloquear=True)
@@ -327,9 +340,16 @@ def notas(cita_id: int):
             abort(403, description="No es su cita.")
         if cita["estado"] != "confirmada":
             abort(409, description="Solo se editan notas de citas confirmadas.")
+        # No se puede cerrar una consulta que no ha empezado: bloquearía la cancelación y el reembolso.
+        if completar and cita["inicio_cita"] > _ahora():
+            abort(409, description="La cita aún no ha comenzado.")
+        if "diagnostico" in datos:
+            cita["diagnostico"] = diagnostico or None
+        if "notas" in datos:
+            cita["notas"] = texto_notas or None
         ejecutar(
             "UPDATE citas SET diagnostico = %s, notas = %s, estado = %s WHERE id = %s",
-            (diagnostico or None, texto_notas or None, "completada" if completar else "confirmada", cita_id),
+            (cita["diagnostico"], cita["notas"], "completada" if completar else "confirmada", cita_id),
         )
         confirmar()
     except Exception:
