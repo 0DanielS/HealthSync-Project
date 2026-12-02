@@ -5,6 +5,12 @@ TIPOS = ("heart-rate", "step-count", "oxygen-saturation", "sleep-duration")
 DISPOSITIVO = {"proveedor": "Fitbit", "identificador": "FB-1234"}
 
 
+def desvincular(*sesiones):
+    """Un dispositivo vinculado alarga la sincronización global del robot: cada prueba lo retira al terminar."""
+    for s in sesiones:
+        assert s.delete(f"{API}/wearables/dispositivo", timeout=TIMEOUT).status_code == 204
+
+
 def nuevo_paciente():
     email = correo_unico("wear")
     r = sesion().post(f"{API}/auth/registro", json=datos_paciente(email), timeout=TIMEOUT)
@@ -25,6 +31,7 @@ def test_vincular_importa_4_tipos():
     assert all(resumen[t] is not None for t in TIPOS)
     assert isinstance(resumen["heart-rate"]["valor"], float)
     assert resumen["heart-rate"]["medido_en"].endswith("Z")
+    desvincular(s)
 
 
 def test_sincronizar_dos_veces_no_duplica():
@@ -36,6 +43,7 @@ def test_sincronizar_dos_veces_no_duplica():
     assert r.json()["importadas"] == 0
     despues = s.get(f"{API}/wearables/metricas?dias=30", timeout=TIMEOUT).json()["metricas"]
     assert len(despues) == len(antes)
+    desvincular(s)
 
 
 def test_sincronizar_sin_dispositivo_409():
@@ -63,6 +71,7 @@ def test_metricas_filtra_por_tipo_y_ordena():
     assert filas and all(f["tipo"] == "step-count" for f in filas)
     fechas = [f["medido_en"] for f in filas]
     assert fechas == sorted(fechas, reverse=True)
+    desvincular(s)
 
 
 def test_metricas_solo_propias():
@@ -70,6 +79,7 @@ def test_metricas_solo_propias():
     a.post(f"{API}/wearables/dispositivo", json=DISPOSITIVO, timeout=TIMEOUT)
     assert a.get(f"{API}/wearables/metricas", timeout=TIMEOUT).json()["metricas"]
     assert b.get(f"{API}/wearables/metricas", timeout=TIMEOUT).json()["metricas"] == []
+    desvincular(a)
 
 
 def test_desvincular_y_reemplazar():
@@ -87,3 +97,4 @@ def test_interno_sincroniza():
     r = interno("POST", "/internal/wearables/sincronizar")
     assert r.status_code == 200, r.text
     assert r.text.startswith("ok")
+    desvincular(s)

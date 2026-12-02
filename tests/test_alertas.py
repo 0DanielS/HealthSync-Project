@@ -246,13 +246,18 @@ def test_profesional_vinculado_recibe_correo():
     assert len(correos_alerta(prof_email)) == 1
 
 
-def _escenario_profesional(notificar: bool = True):
-    """Paciente con cita confirmada, dispositivo importado y alerta mayor 0; devuelve datos para disparar."""
+def _escenario_profesional(notificar: bool = True, con_metricas: bool = True):
+    """Paciente con cita confirmada, dispositivo importado y alerta mayor 0; devuelve datos para disparar.
+
+    Con `con_metricas=False` no se vincula el dispositivo: sin métricas el robot no puede evaluar la
+    alerta, así que el test controla cuándo puede dispararse.
+    """
     pac_email, pac = paciente_con_saldo(TARIFA)
     prof_email, prof = profesional_activo()
     prof_id = prof.get(f"{API}/auth/yo", timeout=TIMEOUT).json()["usuario"]["id"]
     cita_id = cita_confirmada(pac, prof)
-    vincular(pac)
+    if con_metricas:
+        vincular(pac)
     extra = {"notificar_profesional": True, "profesional_id": prof_id} if notificar else {}
     alerta_id = crear_alerta(pac, **extra).json()["alerta"]["id"]
     return pac_email, pac, prof_email, prof_id, cita_id, alerta_id
@@ -275,9 +280,11 @@ def test_disparo_repetido_no_reenvia_al_profesional():
 
 
 def test_cita_cancelada_corta_correo_al_profesional():
-    pac_email, pac, prof_email, _, cita_id, alerta_id = _escenario_profesional()
+    # Sin métricas aún: el robot no puede disparar la alerta antes de que se cancele la cita.
+    pac_email, pac, prof_email, _, cita_id, alerta_id = _escenario_profesional(con_metricas=False)
     assert pac.post(f"{API}/consultas/citas/{cita_id}/cancelar", timeout=TIMEOUT).status_code == 200
     assert pac.get(f"{API}/alertas/profesionales-vinculados", timeout=TIMEOUT).json()["profesionales"] == []
+    vincular(pac)
     r = disparar(alerta_id, ultima_metrica(pac))
     assert r.status_code == 200 and r.text in ("disparada", "ya registrada")
     assert esperar(lambda: len(correos_alerta(pac_email)) >= 1, 5)
