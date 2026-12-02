@@ -1,12 +1,19 @@
 CXX      ?= g++
-CXXFLAGS ?= -std=c++17 -O0 -g -fno-stack-protector
-LDFLAGS  ?= -no-pie
+CXXFLAGS ?= -std=c++17 -O2 -Wall -Wextra -fstack-protector-strong -D_FORTIFY_SOURCE=2 -fPIE
+LDFLAGS  ?= -pie
 LDLIBS   := -lcurl
 
-robot: src/robot.cpp
+robot: src/robot.cpp src/logica.hpp
 	$(CXX) $(CXXFLAGS) $< -o $@ $(LDFLAGS) $(LDLIBS)
 
-clean:
-	rm -f robot
+# Sin -DNDEBUG: los assert deben estar activos.
+test_logica: src/test_logica.cpp src/logica.hpp
+	$(CXX) $(CXXFLAGS) $< -o $@ $(LDFLAGS)
 
-.PHONY: clean
+test: test_logica
+	./test_logica
+
+clean:
+	rm -f robot test_logica
+
+.PHONY: clean test

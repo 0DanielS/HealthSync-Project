@@ -5,6 +5,12 @@ import IngresarView from "@/views/IngresarView.vue";
 import RegistroView from "@/views/RegistroView.vue";
 import PanelView from "@/views/PanelView.vue";
 import DirectorioView from "@/views/DirectorioView.vue";
+import AdminView from "@/views/AdminView.vue";
+import WearablesView from "@/views/WearablesView.vue";
+import AlertasView from "@/views/AlertasView.vue";
+import ConsultasView from "@/views/ConsultasView.vue";
+import CitaView from "@/views/CitaView.vue";
+import CreditosView from "@/views/CreditosView.vue";
 
 const router = createRouter({
   history: createWebHistory(),
@@ -14,11 +20,16 @@ const router = createRouter({
     { path: "/registro", name: "registro", component: RegistroView },
     { path: "/directorio", name: "directorio", component: DirectorioView },
     { path: "/panel", name: "panel", component: PanelView, meta: { requiereSesion: true } },
-    // Ejemplo de ruta restringida por rol:
-    // { path: "/admin", component: AdminView, meta: { requiereSesion: true, roles: ["admin"] } },
+    { path: "/wearables", name: "wearables", component: WearablesView, meta: { requiereSesion: true, roles: ["paciente"] } },
+    { path: "/alertas", name: "alertas", component: AlertasView, meta: { requiereSesion: true, roles: ["paciente"] } },
+    { path: "/consultas", name: "consultas", component: ConsultasView, meta: { requiereSesion: true, roles: ["paciente", "profesional"] } },
+    { path: "/citas/:id", name: "cita", component: CitaView, meta: { requiereSesion: true, roles: ["paciente", "profesional"] } },
+    { path: "/creditos", name: "creditos", component: CreditosView, meta: { requiereSesion: true } },
+    { path: "/admin", name: "admin", component: AdminView, meta: { requiereSesion: true, roles: ["admin"] } },
   ],
 });
 
+// La sesión ya se cargó en main.js antes de montar la app; aquí solo se lee.
 router.beforeEach((destino) => {
   if (!destino.meta.requiereSesion) return true;
   if (!sesion.activa()) return { name: "ingresar" };

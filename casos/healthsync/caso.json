@@ -1,15 +1,101 @@
 {
   "nombre": "HealthSync",
   "roles": {
-    "paciente": { "etiqueta": "Paciente", "registro_publico": true, "requiere_aprobacion": false },
-    "profesional": { "etiqueta": "Profesional de salud", "registro_publico": true, "requiere_aprobacion": true },
-    "admin": { "etiqueta": "Administrador", "registro_publico": false, "requiere_aprobacion": false }
+    "paciente": {
+      "etiqueta": "Paciente",
+      "registro_publico": true,
+      "requiere_aprobacion": false
+    },
+    "profesional": {
+      "etiqueta": "Profesional de salud",
+      "registro_publico": true,
+      "requiere_aprobacion": true
+    },
+    "admin": {
+      "etiqueta": "Administrador",
+      "registro_publico": false,
+      "requiere_aprobacion": false
+    }
   },
   "cuentas_prueba": [
-    { "nombre": "Paciente Uno", "email": "paciente1@healthsync.test", "rol": "paciente" },
-    { "nombre": "Paciente Dos", "email": "paciente2@healthsync.test", "rol": "paciente" },
-    { "nombre": "Profesional Uno", "email": "profesional1@healthsync.test", "rol": "profesional" },
-    { "nombre": "Profesional Dos", "email": "profesional2@healthsync.test", "rol": "profesional" }
+    {
+      "nombre": "Paciente Uno",
+      "email": "paciente1@healthsync.test",
+      "rol": "paciente",
+      "fecha_nacimiento": "1990-03-15",
+      "saldo": 200
+    },
+    {
+      "nombre": "Paciente Dos",
+      "email": "paciente2@healthsync.test",
+      "rol": "paciente",
+      "fecha_nacimiento": "1988-07-22",
+      "saldo": 200
+    },
+    {
+      "nombre": "Paciente Tres",
+      "email": "paciente3@healthsync.test",
+      "rol": "paciente",
+      "fecha_nacimiento": "1995-11-02",
+      "saldo": 50,
+      "referido_por": "paciente1@healthsync.test"
+    },
+    {
+      "nombre": "Banco de Pruebas",
+      "email": "banco@healthsync.test",
+      "rol": "paciente",
+      "saldo": 100000
+    },
+    {
+      "nombre": "Profesional Uno",
+      "email": "profesional1@healthsync.test",
+      "rol": "profesional",
+      "fecha_nacimiento": "1980-01-10",
+      "perfil": {
+        "numero_tarjeta": "TP-1001",
+        "especialidad": "Medicina general",
+        "tarifa": 20,
+        "con_foto": true
+      }
+    },
+    {
+      "nombre": "Profesional Dos",
+      "email": "profesional2@healthsync.test",
+      "rol": "profesional",
+      "fecha_nacimiento": "1978-05-30",
+      "perfil": {
+        "numero_tarjeta": "TP-1002",
+        "especialidad": "Cardiología",
+        "tarifa": 30,
+        "con_foto": true
+      }
+    },
+    {
+      "nombre": "Profesional Tres",
+      "email": "profesional3@healthsync.test",
+      "rol": "profesional",
+      "estado": "pendiente",
+      "fecha_nacimiento": "1982-09-12",
+      "perfil": {
+        "numero_tarjeta": "TP-1003",
+        "especialidad": "Neumología",
+        "tarifa": 20,
+        "con_foto": true
+      }
+    },
+    {
+      "nombre": "Profesional Cuatro",
+      "email": "profesional4@healthsync.test",
+      "rol": "profesional",
+      "estado": "pendiente",
+      "fecha_nacimiento": "1985-02-18",
+      "perfil": {
+        "numero_tarjeta": "TP-1004",
+        "especialidad": "Pediatría",
+        "tarifa": 20,
+        "con_foto": false
+      }
+    }
   ],
   "api_externa": {
     "nombre": "Open mHealth (simulada)",

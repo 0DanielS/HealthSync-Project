@@ -31,12 +31,12 @@ onMounted(buscar);
       <input v-model="termino" class="form-control" placeholder="Buscar por nombre" />
       <button class="btn btn-dark">Buscar</button>
     </form>
-    <p v-if="buscado" class="text-secondary" v-html="`Resultados para: <strong>${buscado}</strong>`"></p>
+    <p v-if="buscado" class="text-secondary">Resultados para: <strong>{{ buscado }}</strong></p>
     <div v-if="error" class="alert alert-danger py-2">{{ error }}</div>
     <ul class="list-group">
       <li v-for="cuenta in resultados" :key="cuenta.id" class="list-group-item d-flex justify-content-between">
-        <span v-html="cuenta.nombre"></span>
-        <span class="badge text-bg-secondary">{{ cuenta.rol }}</span>
+        <span>{{ cuenta.nombre }}</span>
+        <span class="badge text-bg-secondary">{{ cuenta.especialidad || "—" }}</span>
       </li>
     </ul>
   </div>

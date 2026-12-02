@@ -1,11 +1,21 @@
 """Fábrica de la aplicación Flask."""
 import logging
-import traceback
 
-from flask import Flask, jsonify, request
+from flask import Flask, abort, jsonify, request
 from werkzeug.exceptions import HTTPException
 
-from . import db, rutas_auth, rutas_generales, rutas_internas
+from . import (
+    db,
+    rutas_admin,
+    rutas_alertas,
+    rutas_auth,
+    rutas_consultas,
+    rutas_creditos,
+    rutas_generales,
+    rutas_internas,
+    rutas_referidos,
+    rutas_wearables,
+)
 from .config import cargar_configuracion
 
 
@@ -17,18 +27,43 @@ def create_app() -> Flask:
 
     app.register_blueprint(rutas_generales.bp)
     app.register_blueprint(rutas_auth.bp)
+    app.register_blueprint(rutas_admin.bp)
     app.register_blueprint(rutas_internas.bp)
+    app.register_blueprint(rutas_referidos.bp)
+    app.register_blueprint(rutas_wearables.bp)
+    app.register_blueprint(rutas_creditos.bp)
+    app.register_blueprint(rutas_consultas.bp)
+    app.register_blueprint(rutas_alertas.bp)
     app.teardown_appcontext(db.cerrar)
+
+    @app.before_request
+    def verificar_origen():
+        """Defensa CSRF en profundidad: rechaza escrituras que el navegador marca como de otro sitio.
+
+        Sin Origin ni Sec-Fetch-Site (curl, robots, pruebas) la petición pasa: esos clientes no
+        llevan la cookie de un navegador ajeno. El robot usa /api/internal con su propio token.
+        """
+        if request.method not in ("POST", "PUT", "PATCH", "DELETE"):
+            return
+        if not request.path.startswith("/api/") or request.path.startswith("/api/internal/"):
+            return
+        sitio = request.headers.get("Sec-Fetch-Site")
+        if sitio and sitio not in ("same-origin", "none"):
+            abort(403, description="Origen no permitido.")
+        origen = request.headers.get("Origin")
+        if origen and origen != request.host_url.rstrip("/") and origen not in app.config["CORS_ORIGINS"]:
+            abort(403, description="Origen no permitido.")
 
     @app.after_request
     def cors(respuesta):
-        # Permite consumir la API desde el servidor de desarrollo de Vite u otros clientes.
+        # Solo orígenes de la lista blanca; reflejar cualquier Origin con credenciales sería inseguro.
         origen = request.headers.get("Origin")
-        if origen:
+        if origen and origen in app.config["CORS_ORIGINS"]:
             respuesta.headers["Access-Control-Allow-Origin"] = origen
             respuesta.headers["Access-Control-Allow-Credentials"] = "true"
             respuesta.headers["Access-Control-Allow-Headers"] = "Content-Type"
             respuesta.headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, DELETE, OPTIONS"
+            respuesta.headers.add("Vary", "Origin")
         return respuesta
 
     @app.errorhandler(HTTPException)
@@ -37,7 +72,8 @@ def create_app() -> Flask:
 
     @app.errorhandler(Exception)
     def error_inesperado(error):
+        # El detalle va al log; el cliente nunca ve trazas ni mensajes internos.
         app.logger.exception("Error no controlado")
-        return jsonify(error=str(error), tipo=type(error).__name__, traza=traceback.format_exc()), 500
+        return jsonify(error="Error interno del servidor."), 500
 
     return app

@@ -36,7 +36,7 @@ async function ingresar() {
         <label class="form-label" for="password">Contraseña</label>
         <input id="password" v-model="password" type="password" class="form-control" autocomplete="current-password" />
       </div>
-      <div v-if="error" class="alert alert-danger py-2" v-html="error"></div>
+      <div v-if="error" class="alert alert-danger py-2">{{ error }}</div>
       <button class="btn btn-dark">Ingresar</button>
     </form>
   </div>
