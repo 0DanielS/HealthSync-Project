@@ -1,6 +1,5 @@
-"""Simulador de las APIs externas de los casos.
+"""Simulador de la API externa de wearables del caso HealthSync.
 
-- /openrouter/api/v1/...  imita la forma de la API de OpenRouter (compatible con OpenAI).
 - /openmhealth/v1/...     entrega datos de wearables con una estructura inspirada en
                           los esquemas de Open mHealth (no es una réplica exacta).
 
@@ -10,19 +9,12 @@ Algunas lecturas salen deliberadamente fuera de rango para poder probar alertas.
 """
 import hashlib
 import random
-import time
 import uuid
 from datetime import datetime, timedelta, timezone
 
 from flask import Flask, jsonify, request
 
 app = Flask(__name__)
-
-MODELOS = {
-    "simulado/eco-1": {"name": "Eco 1 (simulado)", "prompt": "0.000001", "completion": "0.000002"},
-    "simulado/resumen-1": {"name": "Resumen 1 (simulado)", "prompt": "0.000003", "completion": "0.000006"},
-    "simulado/lento-1": {"name": "Lento 1 (simulado, tarda 5 s)", "prompt": "0.000001", "completion": "0.000001"},
-}
 
 METRICAS = {
     # esquema: (campo del cuerpo, unidad, mínimo normal, máximo normal, valor atípico)
@@ -50,44 +42,6 @@ def exigir_llave():
 @app.get("/salud")
 def salud():
     return jsonify(estado="ok")
-
-
-# ----------------------------------------------------------------- OpenRouter
-@app.get("/openrouter/api/v1/models")
-def modelos():
-    return jsonify(
-        data=[
-            {"id": clave, "name": datos["name"], "pricing": {"prompt": datos["prompt"], "completion": datos["completion"]}}
-            for clave, datos in MODELOS.items()
-        ]
-    )
-
-
-@app.post("/openrouter/api/v1/chat/completions")
-def chat():
-    cuerpo = request.get_json(silent=True) or {}
-    modelo = cuerpo.get("model")
-    mensajes = cuerpo.get("messages")
-    if modelo not in MODELOS:
-        return error(400, f"Modelo desconocido: {modelo!r}. Consulte /models.")
-    if not isinstance(mensajes, list) or not mensajes:
-        return error(400, "'messages' debe ser una lista no vacía.")
-    if modelo == "simulado/lento-1":
-        time.sleep(5)
-
-    ultimo = str(mensajes[-1].get("content", "")) if isinstance(mensajes[-1], dict) else ""
-    texto_entrada = " ".join(str(m.get("content", "")) for m in mensajes if isinstance(m, dict))
-    contenido = f"[Respuesta simulada de {modelo}] Recibí: {ultimo[:200]}"
-    tokens_entrada = max(1, len(texto_entrada.split()))
-    tokens_salida = len(contenido.split())
-    return jsonify(
-        id=f"gen-sim-{uuid.uuid4()}",
-        object="chat.completion",
-        created=int(time.time()),
-        model=modelo,
-        choices=[{"index": 0, "message": {"role": "assistant", "content": contenido}, "finish_reason": "stop"}],
-        usage={"prompt_tokens": tokens_entrada, "completion_tokens": tokens_salida, "total_tokens": tokens_entrada + tokens_salida},
-    )
 
 
 # ---------------------------------------------------------------- Open mHealth

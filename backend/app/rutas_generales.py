@@ -76,20 +76,13 @@ def actualizar_cuenta(id_cuenta):
 @bp.get("/ejemplo/api-externa")
 @login_requerido
 def ejemplo_api_externa():
-    """Consulta la API externa del caso. Ignora cualquier 'url' del cliente (S10: SSRF)."""
-    caso = current_app.config["CASO"]["clave"]
+    """Consulta la API externa de wearables. Ignora cualquier 'url' del cliente (S10: SSRF)."""
     try:
-        if caso == "healthsync":
-            respuesta = api_externa.get(
-                api_externa.url("dataPoints"),
-                params={"schema": "heart-rate", "usuario": session["id_cuenta"], "dias": 1},
-            )
-            return jsonify(fuente="Open mHealth (simulada)", muestras=respuesta.json()[:5])
-        respuesta = api_externa.post(
-            api_externa.url("chat/completions"),
-            {"model": "simulado/eco-1", "messages": [{"role": "user", "content": "Hola desde la plantilla"}]},
+        respuesta = api_externa.get(
+            api_externa.url("dataPoints"),
+            params={"schema": "heart-rate", "usuario": session["id_cuenta"], "dias": 1},
         )
-        return jsonify(fuente="OpenRouter (simulada)", respuesta=respuesta.json()["choices"][0]["message"]["content"])
+        return jsonify(fuente="Open mHealth (simulada)", muestras=respuesta.json()[:5])
     except api_externa.ErrorApiExterna:
         # El detalle (URL interna, causa) solo va al log.
         current_app.logger.exception("La API externa no respondió")
