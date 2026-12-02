@@ -1,31 +1,41 @@
-// Estado de la sesión en el navegador. Se guarda en localStorage para que
-// sobreviva a la recarga de la página.
+// Estado de la sesión en el navegador. La cookie es HttpOnly, así que el
+// servidor es la única fuente de verdad: se consulta con GET /auth/yo.
 import { reactive } from "vue";
 import { api } from "./api";
 
-function leerGuardado() {
-  try {
-    return JSON.parse(localStorage.getItem("usuario"));
-  } catch {
-    return null;
-  }
-}
+let pendiente = null;
 
 export const sesion = reactive({
-  usuario: leerGuardado(),
+  usuario: null,
+
+  // Se memoiza la promesa en curso para que llamadas solapadas compartan una sola petición.
+  cargar() {
+    if (!pendiente) {
+      pendiente = api("/auth/yo")
+        .then((datos) => {
+          this.usuario = datos.usuario;
+        })
+        .catch(() => {
+          // 401 u otro fallo: sin sesión válida.
+          this.usuario = null;
+        })
+        .finally(() => {
+          pendiente = null;
+        });
+    }
+    return pendiente;
+  },
 
   iniciar(usuario) {
     this.usuario = usuario;
-    localStorage.setItem("usuario", JSON.stringify(usuario));
   },
 
   async salir() {
     await api("/auth/salir", { metodo: "POST" }).catch(() => {});
     this.usuario = null;
-    localStorage.removeItem("usuario");
   },
 
   activa() {
-    return document.cookie.includes("sesion=") && this.usuario !== null;
+    return this.usuario !== null;
   },
 });

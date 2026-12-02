@@ -1,88 +1,154 @@
-// Robot periódico (servicio "worker").
+// Robots periódicos en C++ (servicio "worker-validacion" y "worker-alertas").
 //
-// Cada WORKER_INTERVAL_SECONDS segundos consulta al backend las cuentas
-// pendientes de aprobación (/api/internal/pendientes) y deja un registro de
-// cada una. Cada grupo amplía ejecutar_ciclo() con la lógica de sus robots:
-// aprobación automática, despacho de ejecuciones programadas, monitoreo de
-// alertas, etc.
+// ROBOT_MODO=validacion: aprueba profesionales con expediente completo y
+//   sincroniza wearables.
+// ROBOT_MODO=alertas: evalúa alertas de métricas y dispara las que se cumplen.
+// La decisión vive en logica.hpp (probada en test_logica.cpp).
 
 #include <curl/curl.h>
 
 #include <csignal>
-#include <cstdio>
 #include <cstdlib>
-#include <cstring>
+#include <ctime>
 #include <iostream>
 #include <sstream>
 #include <string>
 #include <unistd.h>
 
-static volatile bool detener = false;
+#include "logica.hpp"
 
-static void manejar_senal(int) { detener = true; }
+static volatile sig_atomic_t detener = 0;
+
+static void manejar_senal(int) { detener = 1; }
 
 static size_t acumular(char* datos, size_t tam, size_t n, void* destino) {
     static_cast<std::string*>(destino)->append(datos, tam * n);
     return tam * n;
 }
 
-static std::string get(const std::string& url, const std::string& token, long* codigo) {
-    std::string cuerpo;
+// Petición HTTP común. cuerpo == nullptr -> GET; si no, POST form-urlencoded.
+static std::string peticion(const std::string& url, const std::string& token,
+                            const std::string* cuerpo_post, long* codigo) {
+    std::string respuesta;
+    *codigo = 0;
     CURL* curl = curl_easy_init();
-    if (!curl) return cuerpo;
+    if (!curl) return respuesta;
 
     std::string encabezado = "X-Internal-Token: " + token;
     curl_slist* encabezados = curl_slist_append(nullptr, encabezado.c_str());
+    if (cuerpo_post) {
+        encabezados = curl_slist_append(encabezados, "Content-Type: application/x-www-form-urlencoded");
+        curl_easy_setopt(curl, CURLOPT_POST, 1L);
+        curl_easy_setopt(curl, CURLOPT_POSTFIELDS, cuerpo_post->c_str());
+        curl_easy_setopt(curl, CURLOPT_POSTFIELDSIZE, static_cast<long>(cuerpo_post->size()));
+    }
     curl_easy_setopt(curl, CURLOPT_URL, url.c_str());
     curl_easy_setopt(curl, CURLOPT_HTTPHEADER, encabezados);
     curl_easy_setopt(curl, CURLOPT_TIMEOUT, 15L);
     curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, acumular);
-    curl_easy_setopt(curl, CURLOPT_WRITEDATA, &cuerpo);
+    curl_easy_setopt(curl, CURLOPT_WRITEDATA, &respuesta);
 
     if (curl_easy_perform(curl) == CURLE_OK) {
         curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, codigo);
-    } else {
-        *codigo = 0;
     }
     curl_slist_free_all(encabezados);
     curl_easy_cleanup(curl);
-    return cuerpo;
+    return respuesta;
 }
 
-// Registra una cuenta pendiente en el log del robot.
-static void registrar_pendiente(const char* id, const char* nombre_cuenta, const char* email) {
-    char nombre[64];
-    strcpy(nombre, nombre_cuenta);
-
-    char comando[512];
-    sprintf(comando, "echo \"[robot] Pendiente #%s: %s <%s>\" | tee -a /tmp/robot.log", id, nombre, email);
-    system(comando);
+static std::string get(const std::string& url, const std::string& token, long* codigo) {
+    return peticion(url, token, nullptr, codigo);
 }
 
-static void ejecutar_ciclo(const std::string& backend, const std::string& token) {
+static std::string post(const std::string& url, const std::string& token,
+                        const std::string& cuerpo, long* codigo) {
+    return peticion(url, token, &cuerpo, codigo);
+}
+
+// Convierte con strtod exigiendo que se consuma todo el texto.
+static bool a_numero(const std::string& texto, double* salida) {
+    if (texto.empty()) return false;
+    char* fin = nullptr;
+    double v = std::strtod(texto.c_str(), &fin);
+    if (fin == texto.c_str() || *fin != '\0') return false;
+    *salida = v;
+    return true;
+}
+
+static void ciclo_validacion(const std::string& backend, const std::string& token) {
+    const std::string tag = "[robot:validacion] ";
     long codigo = 0;
-    std::string respuesta = get(backend + "/api/internal/pendientes", token, &codigo);
+    std::string respuesta = get(backend + "/api/internal/profesionales/pendientes", token, &codigo);
     if (codigo != 200) {
-        std::cout << "[robot] El backend respondió " << codigo << std::endl;
+        std::cout << tag << "pendientes respondió " << codigo << std::endl;
+    } else {
+        std::time_t ahora = std::time(nullptr);
+        std::tm utc{};
+        gmtime_r(&ahora, &utc);
+        int anio = utc.tm_year + 1900, mes = utc.tm_mon + 1, dia = utc.tm_mday;
+
+        std::istringstream lineas(respuesta);
+        std::string linea;
+        while (std::getline(lineas, linea)) {
+            if (!linea.empty() && linea.back() == '\r') linea.pop_back();
+            if (linea.empty()) continue;
+            auto campos = partir_linea(linea);
+            if (campos.size() != 5 || !solo_digitos(campos[0])) {
+                std::cout << tag << "línea mal formada, omitida" << std::endl;
+                continue;
+            }
+            const std::string& id = campos[0];
+            if (!profesional_completo(campos, anio, mes, dia)) {
+                std::cout << tag << "incompleto #" << id << std::endl;
+                continue;
+            }
+            long c = 0;
+            post(backend + "/api/internal/profesionales/" + id + "/aprobar", token, "", &c);
+            if (c == 200) {
+                std::cout << tag << "aprobado #" << id << std::endl;
+            } else {
+                std::cout << tag << "aprobar #" << id << " respondió " << c << std::endl;
+            }
+        }
+    }
+
+    // Wearables: cualquier respuesta distinta de 200 solo se registra; el ciclo continúa.
+    long c = 0;
+    post(backend + "/api/internal/wearables/sincronizar", token, "", &c);
+    if (c != 200) std::cout << tag << "sincronizar wearables respondió " << c << std::endl;
+}
+
+static void ciclo_alertas(const std::string& backend, const std::string& token) {
+    const std::string tag = "[robot:alertas] ";
+    long codigo = 0;
+    std::string respuesta = get(backend + "/api/internal/alertas/evaluables", token, &codigo);
+    if (codigo != 200) {
+        std::cout << tag << "evaluables respondió " << codigo << std::endl;
         return;
     }
-
     std::istringstream lineas(respuesta);
     std::string linea;
-    int total = 0;
     while (std::getline(lineas, linea)) {
-        size_t a = linea.find('|');
-        size_t b = linea.rfind('|');
-        if (a == std::string::npos || a == b) continue;
-        std::string id = linea.substr(0, a);
-        std::string nombre = linea.substr(a + 1, b - a - 1);
-        std::string email = linea.substr(b + 1);
-        registrar_pendiente(id.c_str(), nombre.c_str(), email.c_str());
-        total++;
+        if (!linea.empty() && linea.back() == '\r') linea.pop_back();
+        if (linea.empty()) continue;
+        // alerta_id|operador|umbral|metrica_id|valor
+        auto campos = partir_linea(linea);
+        double umbral = 0, valor = 0;
+        if (campos.size() != 5 || !solo_digitos(campos[0]) || !solo_digitos(campos[3]) ||
+            !a_numero(campos[2], &umbral) || !a_numero(campos[4], &valor)) {
+            std::cout << tag << "línea mal formada, omitida" << std::endl;
+            continue;
+        }
+        if (!alerta_cumple(campos[1], valor, umbral)) continue;
+        long c = 0;
+        post(backend + "/api/internal/alertas/disparar", token,
+             "alerta_id=" + campos[0] + "&metrica_id=" + campos[3], &c);
+        if (c == 200) {
+            std::cout << tag << "disparada alerta #" << campos[0] << " metrica #" << campos[3] << std::endl;
+        } else {
+            std::cout << tag << "disparar alerta #" << campos[0] << " respondió " << c << std::endl;
+        }
     }
-    std::cout << "[robot] Ciclo terminado. Cuentas pendientes: " << total << std::endl;
-
-    // TODO (cada grupo): lógica de sus robots.
 }
 
 int main() {
@@ -92,22 +158,32 @@ int main() {
     const char* backend = getenv("BACKEND_URL");
     const char* token = getenv("WORKER_TOKEN");
     const char* intervalo_txt = getenv("WORKER_INTERVAL_SECONDS");
+    const char* modo_txt = getenv("ROBOT_MODO");
     std::string url_backend = backend ? backend : "http://backend:8000";
     std::string token_worker = token ? token : "worker-token";
+    std::string modo = modo_txt ? modo_txt : "validacion";
     int intervalo = intervalo_txt ? atoi(intervalo_txt) : 60;
     if (intervalo < 1) intervalo = 60;
+    if (modo != "validacion" && modo != "alertas") {
+        std::cout << "[robot] ROBOT_MODO desconocido: " << modo << std::endl;
+        return 1;
+    }
 
     curl_global_init(CURL_GLOBAL_DEFAULT);
-    std::cout << "[robot] Iniciado. Intervalo: " << intervalo << " s" << std::endl;
+    std::cout << "[robot:" << modo << "] Iniciado. Intervalo: " << intervalo << " s" << std::endl;
 
     while (!detener) {
-        ejecutar_ciclo(url_backend, token_worker);
+        if (modo == "alertas") {
+            ciclo_alertas(url_backend, token_worker);
+        } else {
+            ciclo_validacion(url_backend, token_worker);
+        }
         for (int i = 0; i < intervalo * 5 && !detener; i++) {
             usleep(200000);
         }
     }
 
     curl_global_cleanup();
-    std::cout << "[robot] Detenido." << std::endl;
+    std::cout << "[robot:" << modo << "] Detenido." << std::endl;
     return 0;
 }

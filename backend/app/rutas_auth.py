@@ -1,46 +1,98 @@
 """Registro, inicio y cierre de sesión."""
-import hashlib
+import re
+from datetime import date
 
 from flask import Blueprint, abort, current_app, jsonify, request, session
 
-from . import correo
-from .db import confirmar, consultar, ejecutar
-from .seguridad import login_requerido, usuario_actual
+from mysql.connector.errors import IntegrityError
+
+from . import correo, validacion
+from .db import conexion, confirmar, consultar, ejecutar
+from .servicios import archivos, cuentas
+from .servicios.cuentas import activar_cuenta
+from .seguridad import datos_publicos, hash_password, login_requerido, usuario_actual, verificar_password
 
 bp = Blueprint("auth", __name__, url_prefix="/api/auth")
 
 
-def hash_password(password: str) -> str:
-    return hashlib.md5(password.encode()).hexdigest()
-
-
-def _datos() -> dict:
-    return request.get_json(silent=True) or request.form.to_dict()
+_TARJETA = re.compile(r"^[A-Za-z0-9-]{4,20}$")
+# Hash de relleno: si la cuenta no existe se verifica igual, para que el tiempo de respuesta
+# no delate qué correos están registrados.
+_HASH_RELLENO = hash_password("relleno-sin-cuenta")
 
 
 @bp.post("/registro")
 def registro():
-    datos = _datos()
-    nombre = str(datos.get("nombre", "")).strip()
-    email = str(datos.get("email", "")).strip().lower()
-    password = str(datos.get("password", ""))
-    rol = datos.get("rol", "")
+    # Única ruta que acepta multipart (sube la foto de la tarjeta profesional).
+    datos = validacion.cuerpo_multipart()
+    nombre = validacion.texto(datos, "nombre", max_len=120)
+    email = validacion.email(datos)
+    password = validacion.password(datos)
+    # Solo los roles de registro público: así nadie se registra como admin.
+    roles = current_app.config["CASO"]["roles"]
+    publicos = [clave for clave, rol in roles.items() if rol.get("registro_publico")]
+    rol = validacion.opcion(datos, "rol", publicos)
+    fecha_nacimiento = validacion.fecha(datos, "fecha_nacimiento")
+    if fecha_nacimiento > date.today():
+        abort(400, description="El campo 'fecha_nacimiento' no puede ser futura.")
 
-    if not nombre or not email or "@" not in email:
-        abort(400, description="Nombre y correo son obligatorios.")
-    if len(password) < 6:
-        abort(400, description="La contraseña debe tener al menos 6 caracteres.")
+    referidor = None
+    codigo = validacion.texto(datos, "codigo_referido", max_len=12, obligatorio=False).upper()
+    if codigo:
+        referidor = cuentas.codigo_referido_valido(codigo)
+        if referidor is None:
+            abort(400, description="El código de referido no es válido.")
+
+    es_profesional = rol == "profesional"
+    if es_profesional:
+        numero_tarjeta = validacion.texto(datos, "numero_tarjeta", max_len=20)
+        if not _TARJETA.match(numero_tarjeta):
+            abort(400, description="El campo 'numero_tarjeta' solo admite letras, números y guion (4 a 20).")
+        especialidad = validacion.texto(datos, "especialidad", max_len=80)
 
     if consultar("SELECT id FROM cuentas WHERE email = %s", (email,), uno=True):
         return jsonify(error="El correo ya está registrado."), 409
 
-    roles = current_app.config["CASO"]["roles"]
-    estado = "pendiente" if roles.get(rol, {}).get("requiere_aprobacion") else "activo"
-    ejecutar(
-        "INSERT INTO cuentas (nombre, email, password_hash, rol, estado) VALUES (%s, %s, %s, %s, %s)",
-        (nombre, email, hash_password(password), rol, estado),
-    )
-    confirmar()
+    # La foto se valida y guarda al final de las validaciones: un 400 previo no deja archivos huérfanos.
+    foto = request.files.get("foto_tarjeta") if es_profesional else None
+    nombre_foto = archivos.guardar_imagen(foto) if foto and foto.filename else None
+
+    try:
+        if referidor is not None:
+            # Bloqueo exclusivo del referidor antes del INSERT: la FK referido_por toma un lock
+            # compartido y, junto al UPDATE de puntos, dos registros simultáneos se interbloquearían.
+            consultar("SELECT id FROM cuentas WHERE id = %s FOR UPDATE", (referidor,), uno=True)
+        id_cuenta = ejecutar(
+            "INSERT INTO cuentas (nombre, email, password_hash, rol, estado, fecha_nacimiento, referido_por)"
+            " VALUES (%s, %s, %s, %s, 'pendiente', %s, %s)",
+            (nombre, email, hash_password(password), rol, fecha_nacimiento, referidor),
+        )
+        if es_profesional:
+            ejecutar(
+                "INSERT INTO perfiles_profesionales (cuenta_id, numero_tarjeta, especialidad, foto_tarjeta)"
+                " VALUES (%s, %s, %s, %s)",
+                (id_cuenta, numero_tarjeta, especialidad, nombre_foto),
+            )
+        if roles[rol].get("requiere_aprobacion"):
+            confirmar()
+            estado = "pendiente"
+        else:
+            # activar_cuenta es la única vía a 'activo' y confirma la transacción completa.
+            activar_cuenta(id_cuenta, enviar_correo=False)
+            estado = "activo"
+    except IntegrityError as error:
+        # Carrera: otro registro con el mismo correo entró entre la consulta y el INSERT.
+        conexion().rollback()
+        if nombre_foto:
+            archivos.borrar_imagen(nombre_foto)
+        if error.errno != 1062:
+            raise
+        return jsonify(error="El correo ya está registrado."), 409
+    except Exception:
+        conexion().rollback()
+        if nombre_foto:
+            archivos.borrar_imagen(nombre_foto)
+        raise
 
     texto = (
         "Su cuenta fue creada y quedó pendiente de aprobación."
@@ -53,15 +105,16 @@ def registro():
 
 @bp.post("/ingresar")
 def ingresar():
-    datos = _datos()
+    datos = validacion.cuerpo()
+    # Sin validar formato: un correo inválido debe dar el mismo 401 que una clave errada.
     email = str(datos.get("email", "")).strip().lower()
     password = str(datos.get("password", ""))
 
-    cuenta = consultar(
-        f"SELECT * FROM cuentas WHERE email = '{email}' AND password_hash = '{hash_password(password)}'",
-        uno=True,
-    )
-    if not cuenta:
+    cuenta = consultar("SELECT * FROM cuentas WHERE email = %s", (email,), uno=True)
+    hash_guardado = cuenta["password_hash"] if cuenta else _HASH_RELLENO
+    # Se evalúa siempre (sin cortocircuito) para igualar el costo con y sin cuenta.
+    clave_correcta = verificar_password(hash_guardado, password)
+    if not cuenta or not clave_correcta:
         return jsonify(error="Correo o contraseña incorrectos."), 401
     if cuenta["estado"] != "activo":
         return jsonify(error=f"La cuenta está en estado '{cuenta['estado']}'."), 403
@@ -71,10 +124,10 @@ def ingresar():
     session["nombre"] = cuenta["nombre"]
     session["email"] = cuenta["email"]
     session["rol"] = cuenta["rol"]
-    return jsonify(usuario=cuenta)
+    return jsonify(usuario=datos_publicos(cuenta))
 
 
-@bp.route("/salir", methods=["GET", "POST"])
+@bp.post("/salir")
 def salir():
     session.clear()
     return jsonify(mensaje="Sesión cerrada.")

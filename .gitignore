@@ -20,3 +20,7 @@ entregas/
 Thumbs.db
 .idea/
 .vscode/
+
+# Plan y espacio de trabajo local (no van al repositorio ni a la entrega)
+docs/superpowers/
+.superpowers/

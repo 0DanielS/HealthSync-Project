@@ -32,9 +32,24 @@ async function salir() {
         <li class="nav-item" v-if="sesion.usuario">
           <RouterLink class="nav-link" to="/panel">Panel</RouterLink>
         </li>
+        <li class="nav-item" v-if="sesion.usuario?.rol === 'paciente'">
+          <RouterLink class="nav-link" to="/wearables">Wearables</RouterLink>
+        </li>
+        <li class="nav-item" v-if="sesion.usuario?.rol === 'paciente'">
+          <RouterLink class="nav-link" to="/alertas">Alertas</RouterLink>
+        </li>
+        <li class="nav-item" v-if="sesion.usuario?.rol === 'paciente' || sesion.usuario?.rol === 'profesional'">
+          <RouterLink class="nav-link" to="/consultas">Consultas</RouterLink>
+        </li>
+        <li class="nav-item" v-if="sesion.usuario">
+          <RouterLink class="nav-link" to="/creditos">Créditos</RouterLink>
+        </li>
+        <li class="nav-item" v-if="sesion.usuario?.rol === 'admin'">
+          <RouterLink class="nav-link" to="/admin">Admin</RouterLink>
+        </li>
       </ul>
       <div v-if="sesion.usuario" class="d-flex align-items-center gap-3 text-white">
-        <span v-html="`${sesion.usuario.nombre} (${sesion.usuario.rol})`"></span>
+        <span>{{ sesion.usuario.nombre }} ({{ sesion.usuario.rol }})</span>
         <button class="btn btn-outline-light btn-sm" @click="salir">Salir</button>
       </div>
       <div v-else class="d-flex gap-2">
