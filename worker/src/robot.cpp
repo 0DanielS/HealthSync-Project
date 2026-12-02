@@ -112,7 +112,7 @@ static void ciclo_validacion(const std::string& backend, const std::string& toke
         }
     }
 
-    // Wearables: el endpoint llega en otra tarea; un 404 solo se registra.
+    // Wearables: cualquier respuesta distinta de 200 solo se registra; el ciclo continúa.
     long c = 0;
     post(backend + "/api/internal/wearables/sincronizar", token, "", &c);
     if (c != 200) std::cout << tag << "sincronizar wearables respondió " << c << std::endl;

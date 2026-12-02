@@ -1,6 +1,7 @@
 <script setup>
 import { onBeforeUnmount, onMounted, ref } from "vue";
 import { api, apiBlob } from "@/api";
+import { fechaLocal } from "@/formato";
 
 const solicitudes = ref([]);
 const cargando = ref(true);
@@ -112,7 +113,7 @@ onBeforeUnmount(soltarFoto);
               <td>{{ s.fecha_nacimiento }}</td>
               <td>{{ s.numero_tarjeta }}</td>
               <td>{{ s.especialidad }}</td>
-              <td>{{ s.creado_en }}</td>
+              <td>{{ fechaLocal(s.creado_en) }}</td>
               <td class="text-nowrap">
                 <button v-if="s.tiene_foto" class="btn btn-outline-secondary btn-sm me-1" :disabled="procesando" @click="verFoto(s)">Ver foto</button>
                 <button class="btn btn-success btn-sm me-1" :disabled="procesando" @click="accion(s, 'aprobar')">Aprobar</button>

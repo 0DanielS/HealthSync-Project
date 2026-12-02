@@ -44,7 +44,7 @@ def solicitudes():
                 "numero_tarjeta": f["numero_tarjeta"],
                 "especialidad": f["especialidad"],
                 "tiene_foto": bool(f["foto_tarjeta"]),
-                "creado_en": f["creado_en"].isoformat() if f["creado_en"] else None,
+                "creado_en": f["creado_en"].strftime("%Y-%m-%dT%H:%M:%SZ") if f["creado_en"] else None,
             }
             for f in filas
         ]
