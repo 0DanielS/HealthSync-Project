@@ -4,10 +4,10 @@
 
 ## Datos del grupo
 
-- **Grupo:** <!-- COMPLETAR: p. ej. grupo03 -->
+- **Grupo:** grupo80
 - **Integrantes:** Nestor Alejandro Rodriguez, Carlos Daniel Sandoval
 - **Caso:** healthsync
-- **Versión entregada:** <!-- COMPLETAR: hash del commit final antes de empaquetar (git rev-parse --short HEAD) -->
+- **Versión entregada:** commit `0e3ef44` (`0e3ef448ba08ccb0955742e555cd33f04589e8f7`), rama `main`. El código entregado es idéntico a ese commit; el único cambio posterior es esta línea de la ficha.
 - **Fecha:** 2026-12-03
 
 ## Cómo levantar la aplicación
