@@ -6,10 +6,17 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_NO_CACHE_DIR=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1
 
+# Parches de seguridad del sistema publicados después de la imagen base.
+RUN apt-get update \
+    && apt-get upgrade -y \
+    && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /app
 
 COPY backend/requirements.txt ./requirements.txt
-RUN pip install -r requirements.txt
+# pip y setuptools no hacen falta en ejecución y arrastran dependencias propias con CVE.
+RUN pip install -r requirements.txt \
+    && pip uninstall -y setuptools wheel pip
 
 COPY . .
 

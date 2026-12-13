@@ -8,6 +8,8 @@ RUN npm run build
 
 # Etapa 2: nginx
 FROM nginx:1.30-alpine
+# Parches de seguridad de Alpine publicados después de la imagen base.
+RUN apk upgrade --no-cache
 COPY nginx.principal.conf /etc/nginx/nginx.conf
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=construccion /app/dist /usr/share/nginx/html
