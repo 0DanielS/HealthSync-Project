@@ -12,7 +12,7 @@ BASE = {
     "fecha": "13 de diciembre de 2026",
 }
 
-IMPLEMENTA = "N. Rodriguez / C. Sandoval"
+IMPLEMENTA = "N. Rodriguez (implementa) · C. Sandoval (revisa)"
 FECHA = "2026-12-13"
 
 HALLAZGOS = [
@@ -50,10 +50,11 @@ HALLAZGOS = [
         "problema": "Los Dockerfiles del backend, la web y las pruebas no declaraban usuario: el proceso principal corría con uid 0. "
         "Un fallo de ejecución de código en el backend habría dado root dentro del contenedor y una vía más corta hacia el anfitrión.",
         "remediacion": "Cada imagen crea y usa un usuario propio sin privilegios (backend 10001, API simulada 10002, robots 10003, "
-        "pruebas 10004; nginx corre como <code>nginx</code> en puertos altos y MySQL como <code>mysql</code>).",
-        "commits": ["7056d04", "487bda6"],
-        "archivos": [("backend/Dockerfile", "USER app"), ("frontend/Dockerfile", "USER nginx"), ("worker/Dockerfile", "USER robot"), ("database/Dockerfile", "USER mysql")],
-        "pruebas": ["prueba dirigida D-07", "Trivy (0 fallos de configuración)"],
+        "pruebas 10004; nginx corre como <code>nginx</code> en puertos altos y MySQL como <code>mysql</code>). Mailpit, imagen de "
+        "terceros que traía root, recibe un uid sin privilegios desde Compose.",
+        "commits": ["7056d04", "487bda6", "5d40d11"],
+        "archivos": [("backend/Dockerfile", "USER app"), ("frontend/Dockerfile", "USER nginx"), ("worker/Dockerfile", "USER robot"), ("database/Dockerfile", "USER mysql"), ("docker-compose.yml", 'user: "10005:10005"')],
+        "pruebas": ["prueba dirigida D-07", "Trivy (0 fallos de configuración)", "docker compose exec <servicio> id en db y mailpit"],
         "dast": ["D-07"],
         "diff": ("backend/Dockerfile", "USER app"),
         "prioridad": "P1",
@@ -126,6 +127,7 @@ HALLAZGOS = [
         "archivos": [("backend/app/servicios/sesiones.py", "def vigente("), ("backend/app/seguridad.py", "def usuario_actual("), ("database/init/04-seguridad.sql", "CREATE TABLE sesiones")],
         "pruebas": ["tests/test_fase3_sesiones.py (3 pruebas)"],
         "dast": ["D-05"],
+        "verificacion": [("Inactividad", "vigente a los 14 minutos sin uso y caducada a los 16 (<code>despues/sesion-inactividad.txt</code>)")],
         "diff": ("backend/app/servicios/sesiones.py", "def vigente("),
         "prioridad": "P2",
         "responsable": IMPLEMENTA,
@@ -400,9 +402,9 @@ CUMPLIMIENTO_PCI = [
     ("7.2.2", "Acceso asignado por función y mínimo privilegio", "Cumple", "Cumple", "Nadie elige su rol privilegiado: el profesional requiere aprobación y el administrador lo crea la semilla."),
     ("7.2.5", "Cuentas de aplicación y de sistema con mínimo privilegio", "No cumple", "Cumple", "V-07 (cuenta de MySQL restringida, D-06) y V-02 (procesos sin root, D-07)."),
     ("8.2.1", "Identificador único por usuario", "Cumple", "Cumple", "Una cuenta por correo, con restricción de unicidad en la base."),
-    ("8.2.8", "Reautenticación tras 15 minutos de inactividad", "No cumple", "Cumple", "V-05: <code>SESION_INACTIVIDAD_MINUTOS=15</code>."),
+    ("8.2.8", "Reautenticación tras 15 minutos de inactividad", "No cumple", "Cumple", "V-05: la sesión deja de valer a los 16 minutos sin uso y sigue vigente a los 14 (<code>despues/sesion-inactividad.txt</code>)."),
     ("8.3.1", "Todo acceso se autentica con al menos un factor", "Cumple", "Cumple", "Toda ruta con datos exige sesión; las internas, token."),
-    ("8.3.2", "Factores de autenticación ilegibles en tránsito y en almacenamiento", "No cumple", "Cumple", "TLS (V-06) y scrypt; de sesiones y tokens solo se guarda la huella."),
+    ("8.3.2", "Factores de autenticación ilegibles en tránsito y en almacenamiento", "No cumple", "Parcial", "TLS hasta nginx (V-06) y scrypt en la base; de sesiones y tokens solo se guarda la huella. Entre nginx y el backend la contraseña viaja en claro por la red interna."),
     ("8.3.4", "Bloqueo tras no más de 10 intentos, por al menos 30 minutos", "No cumple", "Cumple", "V-04: bloqueo al sexto intento durante 30 minutos (D-16 y <code>test_fase3_fuerza_bruta.py</code>)."),
     ("8.3.5", "Contraseña inicial única y cambio forzado en el primer uso", "No cumple", "Parcial", "Las contraseñas iniciales son únicas por instalación; no se fuerza el cambio."),
     ("8.3.6", "Contraseñas de 12 caracteres con letras y números", "No cumple", "Cumple", "V-09 (D-08)."),
@@ -420,7 +422,7 @@ CUMPLIMIENTO_PCI = [
 
 def CONCLUSIONES_MEJORAS(A, D, v):
     return [
-        f"<strong>Los {len(v['altos'])} hallazgos altos y críticos quedaron remediados</strong> (el requisito era el 80 %). Medido por herramienta, "
+        f"<strong>Los {len(v['altos'])} hallazgos altos y críticos quedaron remediados o mitigados</strong> (el requisito era el 80 %): V-01 y V-02 cerrados, y V-03 cerrado para todo CVE que tiene parche. Medido por herramienta, "
         f"los resultados altos y críticos bajaron de {v['herr_altos_antes']} a {v['herr_altos_despues']} "
         f"(−{round(100 * (v['herr_altos_antes'] - v['herr_altos_despues']) / v['herr_altos_antes'])} %); de los {v['herr_corregibles_antes']} que tenían corrección "
         f"posible se cerraron todos. Los {v['herr_altos_despues']} restantes son CVE sin parche del proveedor.",

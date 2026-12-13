@@ -32,6 +32,11 @@ SEVERIDADES = ("CRITICAL", "HIGH", "MEDIUM", "LOW", "UNKNOWN")
 e = html.escape
 
 
+def legible(texto: str) -> str:
+    """Las respuestas JSON guardadas como evidencia traen las tildes escapadas (\\u00e1)."""
+    return re.sub(r"\\u([0-9a-fA-F]{4})", lambda m: chr(int(m.group(1), 16)), texto)
+
+
 def cargar(fase: str, nombre: str):
     return json.loads((ESCANEOS / fase / nombre).read_text(encoding="utf-8"))
 
@@ -239,7 +244,7 @@ S.append(f"""
     <tr><th>Integrantes</th><td>{'<br>'.join(e(i) for i in INTEGRANTES)}</td></tr>
     <tr><th>Repositorio</th><td>github.com/0DanielS/HealthSync-Project · rama <code>{e(BASE['rama'])}</code></td></tr>
     <tr><th>Línea base auditada</th><td>commit <code>{e(BASE['commit'])}</code> (etiqueta <code>{e(BASE['etiqueta'])}</code>, entrega de la fase 1)</td></tr>
-    <tr><th>Versión remediada</th><td>commit <code>{e(D['versiones']['commit'][:7])}</code> (código escaneado); la evidencia y este informe están en la punta de la rama</td></tr>
+    <tr><th>Versión remediada</th><td>commit <code>{e(D['versiones']['commit'][:7])}</code> (código escaneado). Después solo cambió el usuario del contenedor de Mailpit (<code>5d40d11</code>); la evidencia y este informe están en la punta de la rama</td></tr>
     <tr><th>Fecha</th><td>{e(BASE['fecha'])}</td></tr>
   </table>
   <div class="nota">
@@ -257,7 +262,7 @@ registraron <strong>{len(HALLAZGOS)} hallazgos</strong> ({len(altos)} de severid
 remediaron en {len([c for c in commits if c[2].startswith('fix')])} commits, con pruebas de regresión para cada control. Los mismos
 escaneos, repetidos con los mismos scripts sobre la versión remediada, dan este resultado:</p>
 <div class="cifras">
-  <div><b>{len(cerrados_altos)} de {len(altos)}</b><span>hallazgos altos o críticos remediados ({round(100 * len(cerrados_altos) / len(altos))} %)</span></div>
+  <div><b>{len(cerrados_altos)} de {len(altos)}</b><span>hallazgos altos o críticos remediados o mitigados; {herr_corregibles_antes} → {herr_corregibles_despues} resultados altos y críticos corregibles</span></div>
   <div><b>{chp_antes} → {chp_despues}</b><span>CVE altos y críticos con parche disponible en las imágenes</span></div>
   <div><b>{A['dast_ok']} → {D['dast_ok']} de 16</b><span>controles efectivos en las pruebas dinámicas dirigidas</span></div>
   <div><b>{zap_ml_antes} → {zap_ml_despues}</b><span>alertas de riesgo medio y bajo en OWASP ZAP</span></div>
@@ -332,9 +337,9 @@ for h in sorted(HALLAZGOS, key=lambda h: (h["prioridad"], h["id"])):
     filas.append((f"<b>{h['prioridad']}</b>", f"<b>{h['id']}</b> {e(h['titulo'])}", insignia(puntaje(h)[1]), e(h["responsable"]), e(h["fecha_plan"]), cierre, e(h["justificacion"])))
 S.append(f"""
 <h2>3. Plan de remediación</h2>
-<p>El plan ordena los hallazgos por prioridad. Cada fila indica quién implementa y quién verifica (el otro integrante revisa el
-commit y repite la prueba), la fecha comprometida y la fecha real de cierre, tomada del commit.</p>
-{tabla(["Prior.", "Hallazgo", "Severidad", "Implementa / verifica", "Fecha estimada", "Cierre", "Justificación de la prioridad"], filas, "compacta plan")}
+<p>El plan ordena los hallazgos por prioridad. Cada fila indica el responsable de implementar y el de revisar el cambio antes
+de integrarlo a la rama principal, la fecha comprometida y la fecha real de cierre, tomada del commit.</p>
+{tabla(["Prior.", "Hallazgo", "Severidad", "Responsables", "Fecha estimada", "Cierre", "Justificación de la prioridad"], filas, "compacta plan")}
 <h3>Pendientes planificados</h3>
 <p>Lo que queda fuera de esta entrega también tiene responsable y fecha estimada:</p>
 {tabla(["Pendiente", "Riesgo", "Responsable", "Fecha estimada", "Por qué no entró"], [(e(a), insignia(b), e(c), e(d), e(f)) for a, b, c, d, f in PENDIENTES], "compacta")}
@@ -350,8 +355,8 @@ for h in sorted(HALLAZGOS, key=lambda h: h["id"]):
     evid = []
     for d in h.get("dast", []):
         evid.append(
-            f"<tr><th>{d} antes</th><td><span class='estado falla'>{e(A['dast'][d]['estado'])}</span> {e(A['dast'][d]['detalle'][:230])}</td></tr>"
-            f"<tr><th>{d} después</th><td><span class='estado ok'>{e(D['dast'][d]['estado'])}</span> {e(D['dast'][d]['detalle'][:230])}</td></tr>"
+            f"<tr><th>{d} antes</th><td><span class='estado falla'>{e(A['dast'][d]['estado'])}</span> {e(legible(A['dast'][d]['detalle'])[:230])}</td></tr>"
+            f"<tr><th>{d} después</th><td><span class='estado ok'>{e(D['dast'][d]['estado'])}</span> {e(legible(D['dast'][d]['detalle'])[:230])}</td></tr>"
         )
     extra = "".join(f"<tr><th>{e(k)}</th><td>{v}</td></tr>" for k, v in h.get("verificacion", []))
     diff = fragmento_diff(*h["diff"])
@@ -413,7 +418,7 @@ imagenes.append(("<b>Total</b>", f"{A['img_total']['CRITICAL']} / {A['img_total'
 dast = []
 for ident in A["dast"]:
     a, d = A["dast"][ident], D["dast"][ident]
-    dast.append((f"<b>{ident}</b>", e(a["titulo"]), f"<span class='estado {'ok' if a['estado'] == 'OK' else 'falla'}'>{a['estado']}</span>", f"<span class='estado {'ok' if d['estado'] == 'OK' else 'falla'}'>{d['estado']}</span>", e(d["detalle"][:150])))
+    dast.append((f"<b>{ident}</b>", e(a["titulo"]), f"<span class='estado {'ok' if a['estado'] == 'OK' else 'falla'}'>{a['estado']}</span>", f"<span class='estado {'ok' if d['estado'] == 'OK' else 'falla'}'>{d['estado']}</span>", e(legible(d["detalle"])[:150])))
 zap_filas = []
 nombres = sorted({(r, n, p) for r, n, _, p in A["zap_detalle"] + D["zap_detalle"]}, key=lambda x: ("High", "Medium", "Low", "Informational").index(x[0]))
 for riesgo, nombre, plugin in nombres:
