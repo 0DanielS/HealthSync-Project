@@ -20,7 +20,7 @@ import mysql.connector
 
 from . import create_app
 from .api_externa import ErrorApiExterna
-from .config import cargar_caso, parametros_db
+from .config import cargar_caso, parametros_db, secreto
 from .db import confirmar, consultar, conexion, ejecutar, ejecutar_filas
 from .seguridad import hash_password
 from .servicios import archivos, creditos, cuentas, wearables
@@ -287,7 +287,9 @@ def sembrar_alertas() -> int:
 
 def main() -> int:
     caso = cargar_caso()
-    seed_password = os.environ.get("SEED_PASSWORD", "prueba123")
+    # Sin valores por defecto: una cuenta sembrada con una clave pública sería una puerta abierta.
+    seed_password = secreto("SEED_PASSWORD", minimo=12)
+    admin_password = secreto("ADMIN_PASSWORD", minimo=12)
     conectar()
 
     app = create_app()
@@ -295,7 +297,7 @@ def main() -> int:
         admin = crear_cuenta_admin(
             "Administrador",
             os.environ.get("ADMIN_EMAIL", "admin@plantilla.test"),
-            os.environ.get("ADMIN_PASSWORD", "admin123"),
+            admin_password,
         )
         creadas, activadas = sembrar_cuentas(caso, seed_password)
         codigos = rellenar_codigos_referido()
