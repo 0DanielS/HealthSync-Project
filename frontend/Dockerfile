@@ -12,6 +12,7 @@ FROM nginx:1.30-alpine
 RUN apk upgrade --no-cache
 COPY nginx.principal.conf /etc/nginx/nginx.conf
 COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY nginx.aplicacion.conf /etc/nginx/snippets/aplicacion.conf
 COPY --from=construccion /app/dist /usr/share/nginx/html
 # Sin privilegios: nginx corre como el usuario "nginx" y escucha en un puerto alto.
 RUN chown -R nginx:nginx /etc/nginx/conf.d /var/cache/nginx

@@ -59,6 +59,14 @@ def create_app() -> Flask:
             abort(403, description="Origen no permitido.")
 
     @app.after_request
+    def sin_cache(respuesta):
+        # Las respuestas de la API llevan datos personales y de salud: ni el navegador ni un
+        # proxy intermedio deben guardarlas.
+        if request.path.startswith("/api/"):
+            respuesta.headers["Cache-Control"] = "no-store"
+        return respuesta
+
+    @app.after_request
     def cors(respuesta):
         # Solo orígenes de la lista blanca; reflejar cualquier Origin con credenciales sería inseguro.
         origen = request.headers.get("Origin")

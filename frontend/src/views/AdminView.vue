@@ -137,7 +137,7 @@ onBeforeUnmount(soltarFoto);
             </tr>
             <tr v-if="fotoDe === s.id && fotoUrl">
               <td colspan="7">
-                <img :src="fotoUrl" :alt="`Tarjeta profesional de ${s.nombre}`" class="img-fluid border" style="max-height: 320px" />
+                <img :src="fotoUrl" :alt="`Tarjeta profesional de ${s.nombre}`" class="img-fluid border alto-maximo" />
               </td>
             </tr>
           </template>
