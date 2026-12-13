@@ -53,6 +53,8 @@ services:
   mailpit:
     # Servidor de correo de pruebas: captura todos los correos que envía la aplicación.
     image: axllent/mailpit:v1.35.1
+    # La imagen trae root por defecto; no necesita privilegios (puertos altos, almacenamiento temporal).
+    user: "10005:10005"
     ports:
       - "127.0.0.1:8025:8025"
     restart: unless-stopped

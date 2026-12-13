@@ -16,7 +16,7 @@ Job replacer set url = https://web:8443.*
 Job replacer set matchType = req_header
 Job replacer set matchString = Cookie
 Job replacer set matchRegex = false
-Job replacer set replacementString = sesion=.eJxNjLEKwjAURX9F3pwKFrGYycmK1iDFWHApMX3aSJuUJBVF_Hff4OB6zj33DfWAvlcWbQQe_YgMsFemAw6D0oYwzlYtqi624WX1NGKIwMA0tR5JKuApA-v6i0dKDr9kIq2jlXf_PwSCaQgIWYnFPU2u5X6Z5aia6nkqQsh252SdiUcuRbk9FnPTbm7w-QLBXzX_.ax7wtQ.SxET7K33MHcSvFAMtQS4KWODp4A
+Job replacer set replacementString = sesion=<omitida>
 Job requestor set url = https://web:8443/
 Job requestor set method = GET
 Job requestor set url = https://web:8443/ingresar

@@ -16,7 +16,7 @@ Job replacer set url = http://web.*
 Job replacer set matchType = req_header
 Job replacer set matchString = Cookie
 Job replacer set matchRegex = false
-Job replacer set replacementString = sesion=.eJxNjDEKgDAQBL8iWwdBy1Q-wcY6nPHAQHIJ8SxE_LspLGx3ZvaGK1wTCYvCaj3ZgBOFCItCPrSZh2lnirofl_he-VAYhM35s0GCHQ0kp7VyS-Yv6RbJzar5_4PnBXCJJik.ax7kHw.dxYq7oVSoNSV0QzmL4eZggo1LVQ
+Job replacer set replacementString = sesion=<omitida>
 Job requestor set url = http://web/
 Job requestor set method = GET
 Job requestor set url = http://web/ingresar
