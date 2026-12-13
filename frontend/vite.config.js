@@ -9,6 +9,7 @@ export default defineConfig({
   },
   // Solo para "npm run dev": redirige /api a la aplicación levantada con Docker.
   server: {
-    proxy: { "/api": "http://127.0.0.1:8080" },
+    // secure: false porque el certificado local es autofirmado.
+    proxy: { "/api": { target: "https://127.0.0.1:8443", secure: false } },
   },
 });

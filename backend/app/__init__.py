@@ -51,11 +51,16 @@ def create_app() -> Flask:
             return
         if not request.path.startswith("/api/") or request.path.startswith("/api/internal/"):
             return
+        # Sec-Fetch-Site lo fija el navegador y una página no puede falsearlo: basta para decidir.
         sitio = request.headers.get("Sec-Fetch-Site")
-        if sitio and sitio not in ("same-origin", "none"):
-            abort(403, description="Origen no permitido.")
+        if sitio:
+            if sitio not in ("same-origin", "none"):
+                abort(403, description="Origen no permitido.")
+            return
+        # Sin Sec-Fetch-Site se compara el Origin con el origen público configurado, nunca con la
+        # cabecera Host de la petición, que la controla quien la envía.
         origen = request.headers.get("Origin")
-        if origen and origen != request.host_url.rstrip("/") and origen not in app.config["CORS_ORIGINS"]:
+        if origen and origen != app.config["URL_PUBLICA"] and origen not in app.config["CORS_ORIGINS"]:
             abort(403, description="Origen no permitido.")
 
     @app.after_request

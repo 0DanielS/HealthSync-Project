@@ -105,6 +105,10 @@ def cargar_configuracion() -> dict:
         "SESSION_COOKIE_NAME": "sesion",
         # HttpOnly: un XSS no puede leer la cookie; Lax frena CSRF entre sitios.
         "SESSION_COOKIE_HTTPONLY": True,
+        # Secure: el navegador solo envía la cookie por HTTPS. Solo se apaga a mano (COOKIE_SECURE=false).
+        "SESSION_COOKIE_SECURE": os.environ.get("COOKIE_SECURE", "true").strip().lower() != "false",
+        # Origen público de la aplicación: valida el Origin de las escrituras y arma los enlaces de correo.
+        "URL_PUBLICA": os.environ.get("URL_PUBLICA", "https://127.0.0.1:8443").strip().rstrip("/"),
         "SESSION_COOKIE_SAMESITE": "Lax",
         "PERMANENT_SESSION_LIFETIME": timedelta(hours=8),
         # Una sesión sin actividad durante este tiempo deja de valer aunque no haya vencido.
