@@ -14,3 +14,11 @@ CREATE TABLE sesiones (
         REFERENCES cuentas (id) ON DELETE CASCADE,
     INDEX ix_sesiones_cuenta (cuenta_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- Contadores por ventana fija: intentos de ingreso por cuenta y por IP, y altas por IP.
+-- La clave es "<ámbito>:<huella>", de modo que la tabla no guarda correos ni direcciones IP.
+CREATE TABLE limites_tasa (
+    clave           VARCHAR(80) PRIMARY KEY,
+    ventana_inicio  DATETIME    NOT NULL,
+    cuenta          INT         NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;

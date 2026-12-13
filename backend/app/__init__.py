@@ -3,6 +3,7 @@ import logging
 
 from flask import Flask, abort, jsonify, request
 from werkzeug.exceptions import HTTPException
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 from . import (
     db,
@@ -24,6 +25,9 @@ def create_app() -> Flask:
 
     app = Flask(__name__)
     app.config.update(cargar_configuracion())
+    # nginx es el único salto delante del backend y sobrescribe X-Forwarded-For con la IP real del
+    # cliente: se confía en un solo salto para que los límites por IP no se puedan falsear.
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1)
 
     app.register_blueprint(rutas_generales.bp)
     app.register_blueprint(rutas_auth.bp)

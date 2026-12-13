@@ -110,6 +110,10 @@ def cargar_configuracion() -> dict:
         # Una sesión sin actividad durante este tiempo deja de valer aunque no haya vencido.
         "SESION_INACTIVIDAD": timedelta(minutes=int(os.environ.get("SESION_INACTIVIDAD_MINUTOS", "30"))),
         # Lista blanca de orígenes para CORS; vacía por defecto (solo el servidor de desarrollo de Vite la necesita).
+        # Fuerza bruta: intentos por cuenta y fallos por IP dentro de la misma ventana.
+        "LOGIN_MAX_INTENTOS": int(os.environ.get("LOGIN_MAX_INTENTOS", "5")),
+        "LOGIN_MAX_FALLOS_IP": int(os.environ.get("LOGIN_MAX_FALLOS_IP", "50")),
+        "LOGIN_VENTANA_SEGUNDOS": 60 * int(os.environ.get("LOGIN_VENTANA_MINUTOS", "15")),
         "CORS_ORIGINS": [
             o.strip()
             for o in os.environ.get("CORS_ORIGINS", "").split(",")

@@ -8,7 +8,7 @@ from mysql.connector.errors import IntegrityError
 
 from . import correo, validacion
 from .db import conexion, confirmar, consultar, ejecutar
-from .servicios import archivos, cuentas, sesiones
+from .servicios import archivos, cuentas, limites, sesiones
 from .servicios.cuentas import activar_cuenta
 from .seguridad import datos_publicos, hash_password, login_requerido, usuario_actual, verificar_password
 
@@ -110,14 +110,35 @@ def ingresar():
     email = str(datos.get("email", "")).strip().lower()
     password = str(datos.get("password", ""))
 
+    # Freno a la fuerza bruta: tope de intentos por cuenta y de fallos por IP en la misma ventana.
+    # El bloqueo aplica igual a correos inexistentes, así que no revela qué cuentas existen.
+    config = current_app.config
+    ventana = config["LOGIN_VENTANA_SEGUNDOS"]
+    ip = request.remote_addr or ""
+    clave_ip = limites.clave("ingreso-ip", ip)
+    clave_cuenta = limites.clave("ingreso-cuenta", email)
+    fallos_ip, espera = limites.intentos(clave_ip, ventana)
+    bloqueado = fallos_ip >= config["LOGIN_MAX_FALLOS_IP"]
+    if not bloqueado:
+        intentos_cuenta, espera = limites.sumar(clave_cuenta, ventana)
+        bloqueado = intentos_cuenta > config["LOGIN_MAX_INTENTOS"]
+    if bloqueado:
+        current_app.logger.warning("Ingreso bloqueado por exceso de intentos desde %s", ip)
+        respuesta = jsonify(error="Demasiados intentos. Espere unos minutos e intente de nuevo.")
+        respuesta.headers["Retry-After"] = str(max(espera, 1))
+        return respuesta, 429
+
     cuenta = consultar("SELECT * FROM cuentas WHERE email = %s", (email,), uno=True)
     hash_guardado = cuenta["password_hash"] if cuenta else _HASH_RELLENO
     # Se evalúa siempre (sin cortocircuito) para igualar el costo con y sin cuenta.
     clave_correcta = verificar_password(hash_guardado, password)
     if not cuenta or not clave_correcta:
+        limites.sumar(clave_ip, ventana)
+        current_app.logger.warning("Ingreso fallido desde %s", ip)
         return jsonify(error="Correo o contraseña incorrectos."), 401
     if cuenta["estado"] != "activo":
         return jsonify(error=f"La cuenta está en estado '{cuenta['estado']}'."), 403
+    limites.reiniciar(clave_cuenta)
 
     # Se parte de una cookie limpia y de un identificador nuevo en cada ingreso.
     session.clear()
