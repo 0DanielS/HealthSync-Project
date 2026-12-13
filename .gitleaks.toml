@@ -1,0 +1,17 @@
+# Falsos positivos conocidos de gitleaks. Cada excepción exige ruta Y patrón: no silencia nada más.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Contraseñas de las cuentas descartables que la suite crea y usa contra el entorno de pruebas"
+condition = "AND"
+paths = ['''^tests/.*\.py$''']
+regexTarget = "line"
+regexes = ['''password["']?\s*[=:]\s*["'] ?(ClaveSegura123|ClaveDelAtacante1|ClaveDelDueno2026|OtraClave4567|Corta12345)''']
+
+[[allowlists]]
+description = "Huella pública de la llave GPG de CPython, tal como la citan los reportes de Trivy de las imágenes"
+condition = "AND"
+paths = ['''^docs/seguridad/escaneos/[a-z]+/imagenes/[a-z-]+\.json$''']
+regexTarget = "line"
+regexes = ['''GPG_KEY=[0-9A-F]{40}''']

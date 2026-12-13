@@ -22,7 +22,7 @@ def bloquear(ids: Iterable[int]) -> dict[int, int]:
     marcas = ", ".join(["%s"] * len(unicos))
     # Solo se interpolan marcadores %s; los ids viajan como parámetros.
     filas = consultar(
-        f"SELECT id, saldo FROM cuentas WHERE id IN ({marcas}) ORDER BY id FOR UPDATE",  # nosec B608 - solo marcadores %s
+        f"SELECT id, saldo FROM cuentas WHERE id IN ({marcas}) ORDER BY id FOR UPDATE",  # nosec B608
         tuple(unicos),
     )
     return {fila["id"]: fila["saldo"] for fila in filas}

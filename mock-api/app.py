@@ -60,7 +60,8 @@ def puntos_de_datos():
 
     campo, unidad, minimo, maximo, atipico = METRICAS[esquema]
     semilla = int(hashlib.sha256(f"{usuario}:{esquema}".encode()).hexdigest()[:16], 16)
-    azar = random.Random(semilla)  # nosec B311 - datos simulados reproducibles, sin uso criptográfico
+    # Datos simulados reproducibles a partir de la semilla; no tienen uso criptográfico.
+    azar = random.Random(semilla)  # nosec B311
     por_dia = 24 if esquema in ("heart-rate", "oxygen-saturation") else 1
     ahora = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0)
 
