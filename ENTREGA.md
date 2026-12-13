@@ -15,18 +15,18 @@
 Siga `GUIA_AUDITOR.md` y el `README.md`. Resumen, desde la raíz del proyecto:
 
 ```bash
-cp .env.example .env              # Windows PowerShell: Copy-Item .env.example .env
+python3 scripts/configurar.py   # Windows: py scripts\configurar.py
 # primer plano (con logs, bloquea la terminal): docker compose up --build
 docker compose up --build -d
 docker compose ps
 ```
 
-`CASO=healthsync` ya viene en `.env.example`. Pasos adicionales: ninguno.
+`CASO=healthsync` ya viene en `.env.example`. `scripts/configurar.py` genera los secretos al azar en `.env`; el repositorio no trae ninguno.
 
-- Aplicación: http://localhost:8080
+- Aplicación: https://127.0.0.1:8443 (certificado autofirmado: el navegador pide confirmación la primera vez)
 - Correos (Mailpit): http://localhost:8025
 
-La primera construcción tarda varios minutos. Cuando `db`, `backend` y `mailpit` estén `healthy` y el servicio `seed` haya terminado con código 0, la aplicación está lista. Los puertos 8080, 8025 y 3306 se publican solo en `127.0.0.1`.
+La primera construcción tarda varios minutos. Cuando todos los servicios estén `healthy` y el servicio `seed` haya terminado con código 0, la aplicación está lista. Los puertos 8443, 8080, 8025 y 3306 se publican solo en `127.0.0.1`.
 
 Los robots en C++ corren como dos servicios: `worker-validacion` (cada 60 s) y `worker-alertas` (cada 1 s). Puede ver su actividad con `docker compose logs -f worker-validacion` y `docker compose logs -f worker-alertas`.
 
@@ -36,15 +36,18 @@ Recomendado, para partir de datos limpios (las pruebas crean datos):
 
 ```bash
 docker compose down -v
+python3 scripts/configurar.py --pruebas --forzar   # sin topes por IP: la suite sale de una sola IP
 docker compose up --build -d
 docker compose --profile pruebas run --rm pruebas pytest -q tests
 ```
 
-La suite completa tiene 120 pruebas y tarda unos 2,5 minutos porque incluye las que esperan a los robots. La versión rápida omite esas últimas: `docker compose --profile pruebas run --rm pruebas pytest -q tests -m "not lento"`. Las pruebas unitarias del robot C++ corren durante la construcción de la imagen del worker (`make test`).
+Al terminar, vuelva al perfil normal con `python3 scripts/configurar.py --forzar` y recree los volúmenes.
+
+La suite completa tiene 167 pruebas y tarda unos 3 minutos porque incluye las que esperan a los robots. La versión rápida omite esas últimas: `docker compose --profile pruebas run --rm pruebas pytest -q tests -m "not lento"`. Las pruebas unitarias del robot C++ corren durante la construcción de la imagen del worker (`make test`).
 
 ## Cuentas de prueba
 
-Todas usan la contraseña `SEED_PASSWORD` del `.env` (por defecto `prueba123`), salvo el administrador, que usa `ADMIN_PASSWORD` (por defecto `admin123`). Son valores solo para laboratorio local; no los reutilice. La semilla es idempotente: reiniciar la pila no duplica datos.
+Todas usan la contraseña `SEED_PASSWORD` de su `.env`, salvo el administrador, que usa `ADMIN_PASSWORD`. Ambas las genera `scripts/configurar.py` al azar en cada instalación. La semilla es idempotente: reiniciar la pila no duplica datos.
 
 | Rol | Correo | Datos semilla asociados |
 |---|---|---|
@@ -79,19 +82,15 @@ Mientras `profesional3` y `profesional4` están pendientes no aparecen en el dir
 
 ## Limitaciones conocidas
 
-Seguridad (decisión documentada en `docs/decisions/0001-seguridad-fase1.md`; se corrigieron las vulnerabilidades graves heredadas de la plantilla, pero esto queda abierto a propósito):
+La fase 3 (`docs/decisions/0002-seguridad-fase3.md` e informe en `docs/seguridad/informe/`) cerró las limitaciones que la fase 1 dejó abiertas: freno a la fuerza bruta, cabeceras de seguridad con CSP y HSTS, HTTPS, sesiones revocables, verificación de correo (granjas de referidos) y credenciales por defecto. Sigue abierto:
 
-- **Sin tokens CSRF.** Se mitiga con la cookie `SameSite=Lax`, con que todas las rutas que cambian estado exigen cuerpo JSON (solo `POST /auth/registro` acepta además multipart, por la foto; un formulario urlencoded recibe 415) y con una comprobación de `Origin` / `Sec-Fetch-Site` que rechaza con 403 las escrituras de otro origen. No es un token anti-CSRF: depende de que el navegador envíe esas cabeceras.
-- **Sin rate limiting ni bloqueo por intentos fallidos** en el inicio de sesión (fuerza bruta posible).
-- **Sin cabeceras de seguridad** (CSP, HSTS).
+- **Sin tokens CSRF.** Se mitiga con la cookie `SameSite=Lax` y `Secure`, con que todas las rutas que cambian estado exigen cuerpo JSON (solo `POST /auth/registro` acepta además multipart, por la foto; un formulario urlencoded recibe 415) y con una comprobación de `Origin` / `Sec-Fetch-Site` que rechaza con 403 las escrituras de otro origen.
 - **Sin cifrado en reposo** de los datos clínicos en MySQL.
-- Sin autenticación multifactor.
-
-Riesgos aceptados en la fase 1 (conocidos y fuera de alcance):
-
-- **Correo sin límite por intervalo.** Cada paciente tiene un tope de 20 alertas, pero no hay límite de correos por unidad de tiempo: una alerta puede enviar un correo por cada lectura que la cumpla (saturación del robot y del buzón).
-- **Granjas de referidos.** Cuentas desechables pueden registrarse con un mismo código para acumular puntos (+10 por referido).
-- **Sesión sin estado.** La cookie firmada vale hasta que vence (8 h); no hay lista de revocación, así que una cookie robada sigue siendo válida aunque el usuario salga.
+- **Sin autenticación multifactor** ni cambio o recuperación de contraseña.
+- **Correo sin límite por intervalo.** Cada paciente tiene un tope de 20 alertas, pero no hay límite de correos por unidad de tiempo: una alerta puede enviar un correo por cada lectura que la cumpla.
+- **El bloqueo por intentos puede usarse para molestar.** Quien conozca un correo puede bloquear esa cuenta 30 minutos con seis intentos; se prefirió ese costo al de permitir fuerza bruta.
+- **Certificado autofirmado y tráfico interno en claro.** El TLS termina en nginx; entre contenedores (nginx, backend, MySQL, robots) el tráfico va sin cifrar por la red interna de Docker.
+- **CVE sin parche del proveedor** en paquetes de Debian de las imágenes base (util-linux, sqlite, ncurses); el detalle está en el informe.
 - **Backend como root y MySQL como root.** El contenedor del backend corre como root y la aplicación se conecta a MySQL con la cuenta `root`.
 - **Aprobación automática solo por completitud**, como pide el enunciado del caso: el robot no verifica que la tarjeta profesional sea auténtica.
 - **Endurecimiento extra de contenedores y robots** (usuario sin privilegios, sistema de archivos de solo lectura, límites de recursos) no aplicado.

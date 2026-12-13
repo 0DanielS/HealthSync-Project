@@ -13,7 +13,8 @@ Todo corre con Docker Compose: frontend Vue servido por nginx, backend Flask, My
 
 - Docker Desktop (Windows o macOS) o Docker Engine con el complemento Compose v2 (Linux).
 - Unos 4 GB libres en disco (se descargan imágenes base y librerías).
-- Los puertos **8080**, **8025** y **3306** libres en `127.0.0.1`.
+- Python 3 (solo para generar el `.env` con secretos propios; no instala nada).
+- Los puertos **8443**, **8080**, **8025** y **3306** libres en `127.0.0.1`.
 
 Las imágenes se construyen en la máquina de cada persona, así que funcionan en procesadores Intel/AMD y ARM (Apple Silicon).
 
@@ -22,8 +23,8 @@ Las imágenes se construyen en la máquina de cada persona, así que funcionan e
 Desde la raíz del proyecto:
 
 ```bash
-# 1. Crear el archivo de variables de entorno
-cp .env.example .env              # Windows PowerShell: Copy-Item .env.example .env
+# 1. Generar el archivo de variables de entorno con secretos aleatorios propios
+python3 scripts/configurar.py   # Windows: py scripts\configurar.py
 
 # 2. Construir y levantar todo (la primera vez tarda varios minutos)
 docker compose up --build -d
@@ -32,17 +33,21 @@ docker compose up --build -d
 docker compose ps
 ```
 
-Lo esperado en `docker compose ps`: `db`, `backend` y `mailpit` en estado `healthy`; `mock-api`, `web`, `worker-validacion` y `worker-alertas` en `Up`. El servicio `seed` no aparece porque es de una sola ejecución: termina con código 0 después de crear los datos.
+Lo esperado en `docker compose ps`: todos los servicios en estado `healthy`. El servicio `seed` no aparece porque es de una sola ejecución: termina con código 0 después de crear los datos.
 
 Cuando termine:
 
 | Qué | Dirección |
 |---|---|
-| Aplicación | http://localhost:8080 |
+| Aplicación | https://127.0.0.1:8443 (el puerto 8080 solo redirige a HTTPS) |
 | Correos que envía la aplicación (Mailpit) | http://localhost:8025 |
 | MySQL (opcional, para inspeccionar) | `127.0.0.1:3306` |
 
-El archivo `.env.example` ya trae `CASO=healthsync` y valores de ejemplo para todo. Las cuentas de prueba (correos, créditos y datos asociados) están en [`ENTREGA.md`](ENTREGA.md); todas usan la contraseña `SEED_PASSWORD` del `.env` (por defecto `prueba123`), salvo el administrador, que usa `ADMIN_PASSWORD` (por defecto `admin123`). Son valores solo para laboratorio local; no los reutilice en otros sistemas.
+El repositorio no trae ninguna credencial: `.env.example` deja los secretos vacíos y `scripts/configurar.py` los genera al azar en un `.env` con permisos 600 que no se versiona. Si falta un secreto o conserva un valor público conocido, la aplicación no arranca. Las cuentas de prueba (correos, créditos y datos asociados) están en [`ENTREGA.md`](ENTREGA.md); todas usan la contraseña `SEED_PASSWORD` de su `.env`, salvo el administrador, que usa `ADMIN_PASSWORD`.
+
+El certificado TLS es autofirmado y se genera en el primer arranque (volumen `certificados`), así que el navegador pedirá confirmación la primera vez. Para usar un certificado propio, deje `healthsync.crt` y `healthsync.key` en ese volumen.
+
+Las cuentas nuevas deben confirmar su correo: el enlace llega a Mailpit (http://localhost:8025).
 
 Si prefiere ver los logs en la terminal, use `docker compose up --build` sin `-d`.
 
@@ -52,7 +57,10 @@ Si prefiere ver los logs en la terminal, use `docker compose up --build` sin `-d
 |---|---|
 | `CASO` | Debe quedar en `healthsync`. Carga roles, cuentas de prueba y API externa desde `casos/healthsync/caso.json`. |
 | `SECRET_KEY` | Firma de la cookie de sesión (32+ caracteres). Vacía = la app genera una clave aleatoria y la guarda en el volumen `archivos`. |
-| `MYSQL_ROOT_PASSWORD`, `MYSQL_DATABASE` | Credenciales y nombre de la base. |
+| `MYSQL_ROOT_PASSWORD`, `MYSQL_DATABASE` | Clave de administración y nombre de la base. El backend no usa root. |
+| `DB_USER`, `DB_PASSWORD` | Cuenta con la que se conecta el backend: solo `SELECT`, `INSERT`, `UPDATE` y `DELETE` sobre la base de la aplicación. |
+| `URL_PUBLICA` | Origen HTTPS de la aplicación: destino de la redirección desde HTTP, origen válido de las escrituras y base de los enlaces enviados por correo. |
+| `LIMITE_REGISTROS_POR_HORA`, `LOGIN_MAX_FALLOS_IP` | Topes por IP: altas por hora (10) e ingresos fallidos por ventana de 30 minutos (50). Cada cuenta admite además 5 intentos de ingreso; el sexto la bloquea 30 minutos. La sesión se cierra tras 15 minutos sin actividad. |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Cuenta de administrador que crea la semilla. |
 | `SEED_PASSWORD` | Contraseña de las demás cuentas de prueba. |
 | `CORS_ORIGINS` | Orígenes permitidos para CORS, separados por comas (vacía por defecto; solo el servidor de desarrollo de Vite, `http://127.0.0.1:5173`, la necesita). |
@@ -64,7 +72,7 @@ Si prefiere ver los logs en la terminal, use `docker compose up --build` sin `-d
 ## Arquitectura
 
 ```
-Navegador ──► 127.0.0.1:8080 ── web (nginx + SPA Vue) ──/api──► backend (Flask + gunicorn)
+Navegador ──► 127.0.0.1:8443 ── web (nginx TLS + SPA Vue) ─/api─► backend (Flask + gunicorn)
                                   (/api/internal/ → 404)          │      │       │
                                                                  db   mailpit  mock-api
                                                               (MySQL)  (correo) (API externa simulada)
@@ -214,11 +222,14 @@ scripts/                Utilidades del proyecto
 
 ## Problemas comunes
 
-- **El puerto 8080, 8025 o 3306 está ocupado.** Cambie el puerto de la izquierda en la sección `ports` del servicio en `docker-compose.yml`.
-- **`env file ... not found`.** No creó el `.env`: `cp .env.example .env`.
+- **El puerto 8443, 8080, 8025 o 3306 está ocupado.** Cambie el puerto de la izquierda en la sección `ports` del servicio en `docker-compose.yml`.
+- **`Falta MYSQL_ROOT_PASSWORD...` o un error parecido al levantar.** No generó el `.env`: `python3 scripts/configurar.py`.
+- **Regeneré el `.env` y `seed` o `backend` no arrancan.** Las claves anteriores quedaron en los volúmenes: `docker compose down -v` y vuelva a levantar.
+- **`429 Demasiados intentos`.** Actuó el freno de fuerza bruta (al sexto intento la cuenta se bloquea 30 minutos) o el tope de altas por IP (10 por hora). Espere el tiempo de `Retry-After` o recree los volúmenes.
 - **Cambié un `.sql` y no se refleja.** Los scripts de `database/init` solo corren al crear el volumen: `docker compose down -v` y luego `docker compose up --build -d`.
 - **El servicio `seed` falla o `backend` no queda `healthy`.** Revise `docker compose logs seed` y `docker compose logs backend`. El backend espera a que `seed` termine con éxito.
 - **`profesional3` sigue pendiente.** El robot de validación corre cada 60 s: espere un minuto y revise `docker compose logs worker-validacion`.
+- **La suite falla con 429.** La suite registra cientos de cuentas desde una sola IP: genere el `.env` con `python3 scripts/configurar.py --pruebas --forzar` y recree los volúmenes. No use ese perfil fuera de la suite.
 - **Una prueba falla por saldo o datos repetidos.** Las pruebas consumen créditos y crean datos: recree el volumen (`docker compose down -v && docker compose up --build -d`) y vuelva a correr.
 - **Las pruebas no encuentran la aplicación.** Asegúrese de que la pila está arriba (`docker compose ps`) antes de `docker compose --profile pruebas run ...`.
 - **No llegan correos.** Todo el correo va a Mailpit (http://localhost:8025); no sale a Internet.

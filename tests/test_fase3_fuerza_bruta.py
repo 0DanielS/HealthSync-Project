@@ -11,7 +11,8 @@ def test_bloqueo_tras_cinco_intentos_fallidos():
     assert [_ingresar(email, f"incorrecta-{i}").status_code for i in range(5)] == [401] * 5
     bloqueada = _ingresar(email, "otra-incorrecta")
     assert bloqueada.status_code == 429
-    assert int(bloqueada.headers["Retry-After"]) > 0
+    # El bloqueo dura una ventana completa (30 min por defecto) desde el intento que rebasó el tope.
+    assert int(bloqueada.headers["Retry-After"]) > 25 * 60
     # Ni la clave correcta entra mientras dura el bloqueo: adivinarla ya no sirve.
     assert _ingresar(email, "ClaveSegura123").status_code == 429
 

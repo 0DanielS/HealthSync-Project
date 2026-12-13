@@ -169,7 +169,7 @@ def ingresar():
     fallos_ip, espera = limites.intentos(clave_ip, ventana)
     bloqueado = fallos_ip >= config["LOGIN_MAX_FALLOS_IP"]
     if not bloqueado:
-        intentos_cuenta, espera = limites.sumar(clave_cuenta, ventana)
+        intentos_cuenta, espera = limites.sumar(clave_cuenta, ventana, tope=config["LOGIN_MAX_INTENTOS"])
         bloqueado = intentos_cuenta > config["LOGIN_MAX_INTENTOS"]
     if bloqueado:
         current_app.logger.warning("Ingreso bloqueado por exceso de intentos desde %s", ip)

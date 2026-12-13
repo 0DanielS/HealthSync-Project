@@ -112,12 +112,12 @@ def cargar_configuracion() -> dict:
         "SESSION_COOKIE_SAMESITE": "Lax",
         "PERMANENT_SESSION_LIFETIME": timedelta(hours=8),
         # Una sesión sin actividad durante este tiempo deja de valer aunque no haya vencido.
-        "SESION_INACTIVIDAD": timedelta(minutes=int(os.environ.get("SESION_INACTIVIDAD_MINUTOS", "30"))),
+        "SESION_INACTIVIDAD": timedelta(minutes=int(os.environ.get("SESION_INACTIVIDAD_MINUTOS", "15"))),
         # Lista blanca de orígenes para CORS; vacía por defecto (solo el servidor de desarrollo de Vite la necesita).
         # Fuerza bruta: intentos por cuenta y fallos por IP dentro de la misma ventana.
         "LOGIN_MAX_INTENTOS": int(os.environ.get("LOGIN_MAX_INTENTOS", "5")),
         "LOGIN_MAX_FALLOS_IP": int(os.environ.get("LOGIN_MAX_FALLOS_IP", "50")),
-        "LOGIN_VENTANA_SEGUNDOS": 60 * int(os.environ.get("LOGIN_VENTANA_MINUTOS", "15")),
+        "LOGIN_VENTANA_SEGUNDOS": 60 * int(os.environ.get("LOGIN_VENTANA_MINUTOS", "30")),
         # Altas por IP y por hora: frena las cuentas desechables en serie.
         "REGISTRO_MAX_POR_HORA": int(os.environ.get("LIMITE_REGISTROS_POR_HORA", "10")),
         "VERIFICACION_HORAS": 24,
