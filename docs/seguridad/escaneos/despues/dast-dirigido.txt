@@ -1,0 +1,18 @@
+== Pruebas dirigidas HealthSync contra https://127.0.0.1:8443 ==
+[OK] D-01 Cabeceras de seguridad en la SPA: ausentes=[]; Server='nginx'
+[OK] D-02 Transporte cifrado: HTTPS activo; HSTS='max-age=31536000; includeSubDomains'
+[OK] D-03 Atributos de la cookie de sesión: faltan=[]; atributos=['expires=mon, 14 dec 2026 03:22:55 gmt', 'secure', 'httponly', 'path=/', 'samesite=lax']
+[OK] D-04 Credenciales por defecto publicadas en el repositorio: ninguna credencial publicada abre sesión
+[OK] D-05 Revocación de la sesión al cerrar sesión: cookie copiada: antes de salir /auth/yo=200; después /auth/yo=401, /creditos=401
+[OK] D-06 Cuenta de base de datos del backend: usuario=healthsync_app@%; privilegios peligrosos=[]; grants=GRANT USAGE ON *.* TO `healthsync_app`@`%` | GRANT SELECT, INSERT, UPDATE, DELETE ON `app`.* TO `healthsync_app`@`%`
+[OK] D-07 Usuario del proceso principal de cada contenedor: uid={'backend': '10001', 'web': '101', 'mock-api': '10002', 'worker-alertas': '10003'}; como root=[]
+[OK] D-13 Control de acceso (IDOR, panel y rutas internas): {'GET cuenta ajena': 403, 'PUT cuenta ajena': 403, 'panel admin': 403, 'interno por nginx': 404}
+[OK] D-14 Defensa CSRF (origen y tipo de contenido): Origin ajeno=403; formulario urlencoded=415
+[OK] D-15 Token interno de los robots con el valor público 'worker-token': respuesta de /api/internal con el token público=401
+[OK] D-08 Política de contraseñas en el registro: contraseñas triviales aceptadas=[]
+[OK] D-09 Verificación del correo antes de activar la cuenta: alta con correo inventado=201; ingreso sin verificar=403
+[OK] D-12 Enumeración de cuentas en el registro: correo nuevo=201; correo ya registrado=201 {"mensaje":"Registro recibido. Revise su correo y abra el enlace de co
+[OK] D-16 Protección contra fuerza bruta en el inicio de sesión: 30 intentos fallidos en 1.7s -> {401: 5, 429: 25}; clave correcta inmediatamente después=429
+[OK] D-10 Granja de referidos con cuentas títere sin verificar: 10 altas con el código -> {201: 2, 429: 8}; puntos=0; canje premium=409
+[OK] D-11 Límite de registros automatizados por origen: 25 altas seguidas -> {429: 25}
+Resumen: 0 controles ausentes, 16 controles efectivos, 16 pruebas

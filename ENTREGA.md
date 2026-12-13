@@ -91,9 +91,8 @@ La fase 3 (`docs/decisions/0002-seguridad-fase3.md` e informe en `docs/seguridad
 - **El bloqueo por intentos puede usarse para molestar.** Quien conozca un correo puede bloquear esa cuenta 30 minutos con seis intentos; se prefirió ese costo al de permitir fuerza bruta.
 - **Certificado autofirmado y tráfico interno en claro.** El TLS termina en nginx; entre contenedores (nginx, backend, MySQL, robots) el tráfico va sin cifrar por la red interna de Docker.
 - **CVE sin parche del proveedor** en paquetes de Debian de las imágenes base (util-linux, sqlite, ncurses); el detalle está en el informe.
-- **Backend como root y MySQL como root.** El contenedor del backend corre como root y la aplicación se conecta a MySQL con la cuenta `root`.
 - **Aprobación automática solo por completitud**, como pide el enunciado del caso: el robot no verifica que la tarjeta profesional sea auténtica.
-- **Endurecimiento extra de contenedores y robots** (usuario sin privilegios, sistema de archivos de solo lectura, límites de recursos) no aplicado.
+- **Endurecimiento extra de contenedores** (sistema de archivos de solo lectura, límites de recursos, perfiles seccomp) no aplicado.
 
 Controles añadidos en la ronda final de revisión: clave de sesión generada (nunca la pública del repositorio), exigencia de JSON y comprobación de origen, validación estricta de correo y de caracteres de control, tope de 20 alertas por paciente, salida solo por `POST`, hash de relleno en el login (sin enumeración por tiempos), token interno que falla cerrado, `CORS_ORIGINS` vacío por defecto y horizonte de 90 días para las franjas.
 

@@ -360,7 +360,11 @@ def main() -> int:
 
     fallas = sum(1 for r in resultados if r["estado"] == "FALLA")
     correctos = sum(1 for r in resultados if r["estado"] == "OK")
-    print(f"Resumen: {fallas} controles ausentes, {correctos} controles efectivos, {len(resultados)} pruebas")
+    resumen = f"Resumen: {fallas} controles ausentes, {correctos} controles efectivos, {len(resultados)} pruebas"
+    print(resumen)
+    lineas = [f"== Pruebas dirigidas HealthSync contra {c.base} =="]
+    lineas += [f"[{r['estado']}] {r['id']} {r['titulo']}: {r['detalle']}" for r in resultados]
+    Path(args.salida + ".txt").write_text("\n".join([*lineas, resumen]) + "\n", encoding="utf-8")
     Path(args.salida + ".json").write_text(
         json.dumps({"base": c.base, "fallas": fallas, "correctos": correctos, "resultados": resultados}, ensure_ascii=False, indent=2),
         encoding="utf-8",

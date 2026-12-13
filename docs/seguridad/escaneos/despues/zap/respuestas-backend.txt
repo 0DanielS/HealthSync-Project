@@ -1,0 +1,11 @@
+peticiones_al_backend_durante_el_escaneo: 4992
+  HTTP 200: 938 (18.8 %)
+  HTTP 201: 20 (0.4 %)
+  HTTP 400: 2484 (49.8 %)
+  HTTP 401: 50 (1.0 %)
+  HTTP 403: 80 (1.6 %)
+  HTTP 404: 356 (7.1 %)
+  HTTP 405: 247 (4.9 %)
+  HTTP 409: 64 (1.3 %)
+  HTTP 415: 30 (0.6 %)
+  HTTP 429: 723 (14.5 %)
