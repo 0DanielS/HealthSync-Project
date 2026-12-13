@@ -107,6 +107,8 @@ def cargar_configuracion() -> dict:
         "SESSION_COOKIE_HTTPONLY": True,
         "SESSION_COOKIE_SAMESITE": "Lax",
         "PERMANENT_SESSION_LIFETIME": timedelta(hours=8),
+        # Una sesión sin actividad durante este tiempo deja de valer aunque no haya vencido.
+        "SESION_INACTIVIDAD": timedelta(minutes=int(os.environ.get("SESION_INACTIVIDAD_MINUTOS", "30"))),
         # Lista blanca de orígenes para CORS; vacía por defecto (solo el servidor de desarrollo de Vite la necesita).
         "CORS_ORIGINS": [
             o.strip()

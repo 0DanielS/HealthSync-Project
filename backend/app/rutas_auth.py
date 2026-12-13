@@ -8,7 +8,7 @@ from mysql.connector.errors import IntegrityError
 
 from . import correo, validacion
 from .db import conexion, confirmar, consultar, ejecutar
-from .servicios import archivos, cuentas
+from .servicios import archivos, cuentas, sesiones
 from .servicios.cuentas import activar_cuenta
 from .seguridad import datos_publicos, hash_password, login_requerido, usuario_actual, verificar_password
 
@@ -119,7 +119,10 @@ def ingresar():
     if cuenta["estado"] != "activo":
         return jsonify(error=f"La cuenta está en estado '{cuenta['estado']}'."), 403
 
+    # Se parte de una cookie limpia y de un identificador nuevo en cada ingreso.
+    session.clear()
     session.permanent = True
+    session["sid"] = sesiones.abrir(cuenta["id"])
     session["id_cuenta"] = cuenta["id"]
     session["nombre"] = cuenta["nombre"]
     session["email"] = cuenta["email"]
@@ -129,6 +132,9 @@ def ingresar():
 
 @bp.post("/salir")
 def salir():
+    sid = session.get("sid")
+    if isinstance(sid, str):
+        sesiones.cerrar(sid)
     session.clear()
     return jsonify(mensaje="Sesión cerrada.")
 

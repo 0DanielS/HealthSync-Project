@@ -1,0 +1,16 @@
+-- Controles de seguridad añadidos en la fase 3 (remediación de la auditoría).
+-- Como el resto de esta carpeta, solo se ejecuta al crear el volumen de la base de datos.
+
+-- Sesiones del lado del servidor: la cookie firmada lleva un identificador aleatorio y aquí
+-- se guarda solo su SHA-256, de modo que una fuga de la tabla no entrega sesiones utilizables.
+-- Cerrar sesión borra la fila y la cookie deja de valer aunque alguien la haya copiado.
+CREATE TABLE sesiones (
+    id_hash     CHAR(64)        PRIMARY KEY,
+    cuenta_id   BIGINT UNSIGNED NOT NULL,
+    creada_en   DATETIME        NOT NULL,
+    ultimo_uso  DATETIME        NOT NULL,
+    expira_en   DATETIME        NOT NULL,
+    CONSTRAINT fk_sesiones_cuenta FOREIGN KEY (cuenta_id)
+        REFERENCES cuentas (id) ON DELETE CASCADE,
+    INDEX ix_sesiones_cuenta (cuenta_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;

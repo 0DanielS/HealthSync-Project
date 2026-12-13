@@ -1,10 +1,11 @@
 """Utilidades de autenticación y autorización."""
 from functools import wraps
 
-from flask import abort, session
+from flask import abort, g, session
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from .db import consultar
+from .servicios import sesiones
 
 
 def hash_password(password: str) -> str:
@@ -21,15 +22,30 @@ def datos_publicos(cuenta: dict) -> dict:
     return {k: cuenta[k] for k in ("id", "nombre", "email", "rol")}
 
 
+_CAMPOS_SESION = (("id_cuenta", "id"), ("nombre", "nombre"), ("email", "email"), ("rol", "rol"))
+
+
 def usuario_actual():
-    if "id_cuenta" not in session:
+    """Usuario de la petición, validado contra la tabla de sesiones (una vez por petición).
+
+    La cookie firmada ya no basta: debe nombrar una sesión viva. Así cerrar sesión, la
+    inactividad o suspender la cuenta invalidan de inmediato cualquier copia de la cookie.
+    """
+    if "usuario" in g:
+        return g.usuario
+    g.usuario = None
+    sid = session.get("sid")
+    cuenta = sesiones.vigente(sid) if isinstance(sid, str) else None
+    if cuenta is None:
+        if session:
+            session.clear()
         return None
-    return {
-        "id": session["id_cuenta"],
-        "nombre": session.get("nombre"),
-        "email": session.get("email"),
-        "rol": session.get("rol"),
-    }
+    # Las rutas leen session["id_cuenta"] y session["rol"]: se alinean con la base si cambiaron.
+    for campo_sesion, campo_cuenta in _CAMPOS_SESION:
+        if session.get(campo_sesion) != cuenta[campo_cuenta]:
+            session[campo_sesion] = cuenta[campo_cuenta]
+    g.usuario = cuenta
+    return cuenta
 
 
 def login_requerido(vista):
