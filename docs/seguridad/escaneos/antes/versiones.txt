@@ -1,0 +1,9 @@
+fecha_utc: 2026-12-13T18:19:02Z
+commit: f9b1f4206fb6cc6ffc5a257543bedc62e2bb882c
+semgrep: 1.151.0
+bandit: bandit 1.8.6
+pip-audit: pip-audit 2.9.0
+trivy: Version: 0.71.0
+gitleaks: 8.30.1
+flawfinder: 2.0.20
+npm: 10.8.2

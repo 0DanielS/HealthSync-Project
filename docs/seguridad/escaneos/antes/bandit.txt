@@ -1,0 +1,51 @@
+Run started:2026-12-13 18:19:22.403958
+
+Test results:
+>> Issue: [B105:hardcoded_password_string] Possible hardcoded password: 'plantilla-secreta'
+   Severity: Low   Confidence: Medium
+   CWE: CWE-259 (https://cwe.mitre.org/data/definitions/259.html)
+   More Info: https://bandit.readthedocs.io/en/1.8.6/plugins/b105_hardcoded_password_string.html
+   Location: backend/app/config.py:12:21
+11	# Valor público del repositorio: aceptarlo permitiría falsificar cookies de sesión.
+12	SECRET_KEY_PUBLICA = "plantilla-secreta"
+13	MIN_SECRET_KEY = 32
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Low
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.8.6/plugins/b608_hardcoded_sql_expressions.html
+   Location: backend/app/servicios/creditos.py:25:8
+24	    filas = consultar(
+25	        f"SELECT id, saldo FROM cuentas WHERE id IN ({marcas}) ORDER BY id FOR UPDATE",
+26	        tuple(unicos),
+
+--------------------------------------------------
+>> Issue: [B311:blacklist] Standard pseudo-random generators are not suitable for security/cryptographic purposes.
+   Severity: Low   Confidence: High
+   CWE: CWE-330 (https://cwe.mitre.org/data/definitions/330.html)
+   More Info: https://bandit.readthedocs.io/en/1.8.6/blacklists/blacklist_calls.html#b311-random
+   Location: mock-api/app.py:63:11
+62	    semilla = int(hashlib.sha256(f"{usuario}:{esquema}".encode()).hexdigest()[:16], 16)
+63	    azar = random.Random(semilla)
+64	    por_dia = 24 if esquema in ("heart-rate", "oxygen-saturation") else 1
+
+--------------------------------------------------
+
+Code scanned:
+	Total lines of code: 2207
+	Total lines skipped (#nosec): 0
+	Total potential issues skipped due to specifically being disabled (e.g., #nosec BXXX): 0
+
+Run metrics:
+	Total issues (by severity):
+		Undefined: 0
+		Low: 2
+		Medium: 1
+		High: 0
+	Total issues (by confidence):
+		Undefined: 0
+		Low: 1
+		Medium: 1
+		High: 1
+Files skipped (0):

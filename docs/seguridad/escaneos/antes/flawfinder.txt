@@ -1,0 +1,64 @@
+Flawfinder version 2.0.20, (C) 2001-2026 David A. Wheeler.
+Number of rules (primarily dangerous function names) in C/C++ ruleset: 222
+Examining worker/src/test_logica.cpp
+Examining worker/src/robot.cpp
+Examining worker/src/logica.hpp
+
+FINAL RESULTS:
+
+worker/src/robot.cpp:158:27:  [3] (buffer) getenv:
+  Environment variables are untrustable input if they can be set by an
+  attacker. They can have any content and length, and the same variable can
+  be set more than once (CWE-807, CWE-20). Check environment variables
+  carefully before using them.
+    const char* backend = getenv("BACKEND_URL");
+worker/src/robot.cpp:159:25:  [3] (buffer) getenv:
+  Environment variables are untrustable input if they can be set by an
+  attacker. They can have any content and length, and the same variable can
+  be set more than once (CWE-807, CWE-20). Check environment variables
+  carefully before using them.
+    const char* token = getenv("WORKER_TOKEN");
+worker/src/robot.cpp:160:33:  [3] (buffer) getenv:
+  Environment variables are untrustable input if they can be set by an
+  attacker. They can have any content and length, and the same variable can
+  be set more than once (CWE-807, CWE-20). Check environment variables
+  carefully before using them.
+    const char* intervalo_txt = getenv("WORKER_INTERVAL_SECONDS");
+worker/src/robot.cpp:161:28:  [3] (buffer) getenv:
+  Environment variables are untrustable input if they can be set by an
+  attacker. They can have any content and length, and the same variable can
+  be set more than once (CWE-807, CWE-20). Check environment variables
+  carefully before using them.
+    const char* modo_txt = getenv("ROBOT_MODO");
+worker/src/robot.cpp:165:37:  [2] (integer) atoi:
+  Unless checked, the resulting number can exceed the expected range
+  (CWE-190). If source untrusted, check both minimum and maximum, even if the
+  input had no minus sign (large numbers can roll over into negative number;
+  consider saving to an unsigned value if that is intended).
+    int intervalo = intervalo_txt ? atoi(intervalo_txt) : 60;
+worker/src/robot.cpp:182:13:  [1] (obsolete) usleep:
+  This C routine is considered obsolete (as opposed to the shell command by
+  the same name). The interaction of this function with SIGALRM and other
+  timer functions such as sleep(), alarm(), setitimer(), and nanosleep() is
+  unspecified (CWE-676). Use nanosleep(2) or setitimer(2) instead.
+            usleep(200000);
+
+ANALYSIS SUMMARY:
+
+Hits = 6
+Lines analyzed = 299 in approximately 0.01 seconds (52171 lines/second)
+Physical Source Lines of Code (SLOC) = 250
+Hits@level = [0]   0 [1]   1 [2]   1 [3]   4 [4]   0 [5]   0
+Hits@level+ = [0+]   6 [1+]   6 [2+]   5 [3+]   4 [4+]   0 [5+]   0
+Hits/KSLOC@level+ = [0+]  24 [1+]  24 [2+]  20 [3+]  16 [4+]   0 [5+]   0
+Minimum risk level = 1
+
+Not every hit is necessarily a security vulnerability.
+You can inhibit a report by adding a comment in this form:
+// flawfinder: ignore
+Make *sure* it's a false positive!
+You can use the option --neverignore to show these.
+
+There may be other security vulnerabilities; review your code!
+See 'Secure Programming HOWTO'
+(https://dwheeler.com/secure-programs) for more information.
