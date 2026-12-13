@@ -15,7 +15,7 @@ _MIMETYPES = {"png": "image/png", "jpg": "image/jpeg"}
 def _profesional_o_404(id_cuenta: int) -> dict:
     """Solo se actúa sobre profesionales: cualquier otro id (paciente, admin) no existe para el panel."""
     fila = consultar(
-        "SELECT c.id, c.nombre, c.email, c.estado, p.foto_tarjeta FROM cuentas c "
+        "SELECT c.id, c.nombre, c.email, c.estado, c.email_verificado_en, p.foto_tarjeta FROM cuentas c "
         "LEFT JOIN perfiles_profesionales p ON p.cuenta_id = c.id WHERE c.id = %s AND c.rol = 'profesional'",
         (id_cuenta,),
         uno=True,
@@ -29,7 +29,7 @@ def _profesional_o_404(id_cuenta: int) -> dict:
 @rol_requerido("admin")
 def solicitudes():
     filas = consultar(
-        "SELECT c.id, c.nombre, c.email, c.fecha_nacimiento, c.creado_en, "
+        "SELECT c.id, c.nombre, c.email, c.fecha_nacimiento, c.creado_en, c.email_verificado_en, "
         "p.numero_tarjeta, p.especialidad, p.foto_tarjeta FROM cuentas c "
         "LEFT JOIN perfiles_profesionales p ON p.cuenta_id = c.id "
         "WHERE c.rol = 'profesional' AND c.estado = 'pendiente' ORDER BY c.id"
@@ -44,6 +44,7 @@ def solicitudes():
                 "numero_tarjeta": f["numero_tarjeta"],
                 "especialidad": f["especialidad"],
                 "tiene_foto": bool(f["foto_tarjeta"]),
+                "correo_verificado": f["email_verificado_en"] is not None,
                 "creado_en": f["creado_en"].strftime("%Y-%m-%dT%H:%M:%SZ") if f["creado_en"] else None,
             }
             for f in filas
@@ -66,7 +67,9 @@ def foto(id_cuenta):
 @bp.post("/solicitudes/<int:id_cuenta>/aprobar")
 @rol_requerido("admin")
 def aprobar(id_cuenta):
-    _profesional_o_404(id_cuenta)
+    cuenta = _profesional_o_404(id_cuenta)
+    if cuenta["estado"] == "pendiente" and cuenta["email_verificado_en"] is None:
+        return jsonify(error="El profesional aún no ha confirmado su correo."), 409
     if not activar_cuenta(id_cuenta):
         return jsonify(error="La solicitud ya no está pendiente."), 409
     return jsonify(mensaje="Profesional aprobado.")

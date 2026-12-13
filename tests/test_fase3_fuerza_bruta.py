@@ -1,5 +1,5 @@
 """V-04: tope de intentos de ingreso por cuenta."""
-from conftest import API, TIMEOUT, correo_unico, paciente_con_saldo, sesion
+from conftest import API, TIMEOUT, correo_unico, paciente_con_saldo, registrar_profesional, sesion
 
 
 def _ingresar(email: str, password: str):
@@ -27,3 +27,10 @@ def test_ingreso_correcto_reinicia_el_contador():
     for _ in range(3):
         assert [_ingresar(email, "incorrecta").status_code for _ in range(4)] == [401] * 4
         assert _ingresar(email, "ClaveSegura123").status_code == 200
+
+
+def test_consultar_si_aprobaron_la_cuenta_no_la_bloquea():
+    """Un profesional pendiente que reintenta con su clave correcta recibe 403, nunca 429."""
+    email = correo_unico("espera")
+    assert registrar_profesional(email, fecha_nacimiento="2012-01-01").status_code == 201
+    assert [_ingresar(email, "ClaveSegura123").status_code for _ in range(8)] == [403] * 8

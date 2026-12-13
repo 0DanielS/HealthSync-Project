@@ -5,7 +5,7 @@ Los créditos de prueba salen de `banco@healthsync.test` vía `fondear`; ninguna
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 
-from conftest import API, TIMEOUT, correo_unico, datos_paciente, fondear, ingresar, registrar_profesional, sesion
+from conftest import API, TIMEOUT, confirmar_correo, correo_unico, datos_paciente, fondear, ingresar, registrar_profesional, sesion
 
 
 def nuevo_paciente(saldo: int = 0):
@@ -13,6 +13,7 @@ def nuevo_paciente(saldo: int = 0):
     email = correo_unico("cred")
     r = sesion().post(f"{API}/auth/registro", json=datos_paciente(email), timeout=TIMEOUT)
     assert r.status_code == 201, r.text
+    assert confirmar_correo(email)
     if saldo:
         fondear(email, saldo)
     return email, ingresar(email, "ClaveSegura123")

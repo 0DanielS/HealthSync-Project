@@ -18,6 +18,7 @@ x-entorno-backend: &entorno-backend
   SMTP_HOST: mailpit
   URL_PUBLICA: ${URL_PUBLICA:-https://127.0.0.1:8443}
   COOKIE_SECURE: ${COOKIE_SECURE:-true}
+  LIMITE_REGISTROS_POR_HORA: ${LIMITE_REGISTROS_POR_HORA:-10}
   LOGIN_MAX_INTENTOS: ${LOGIN_MAX_INTENTOS:-5}
   LOGIN_MAX_FALLOS_IP: ${LOGIN_MAX_FALLOS_IP:-50}
   LOGIN_VENTANA_MINUTOS: ${LOGIN_VENTANA_MINUTOS:-15}
@@ -157,6 +158,7 @@ services:
       SEED_PASSWORD: ${SEED_PASSWORD}
       WORKER_TOKEN: ${WORKER_TOKEN}
       URL_PUBLICA: ${URL_PUBLICA:-https://127.0.0.1:8443}
+      LIMITE_REGISTROS_POR_HORA: ${LIMITE_REGISTROS_POR_HORA:-10}
       # Las pruebas validan el certificado del servidor en lugar de desactivar la verificación.
       REQUESTS_CA_BUNDLE: /certs/healthsync.crt
     depends_on:

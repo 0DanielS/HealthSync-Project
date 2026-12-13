@@ -62,7 +62,8 @@ def crear_cuenta_admin(nombre: str, email: str, password: str) -> bool:
     if _id_por_email(email):
         return False
     ejecutar(
-        "INSERT INTO cuentas (nombre, email, password_hash, rol, estado) VALUES (%s, %s, %s, 'admin', 'activo')",
+        "INSERT INTO cuentas (nombre, email, password_hash, rol, estado, email_verificado_en) "
+        "VALUES (%s, %s, %s, 'admin', 'activo', UTC_TIMESTAMP())",
         (nombre, email.lower(), hash_password(password)),
     )
     confirmar()
@@ -82,8 +83,9 @@ def sembrar_cuentas(caso: dict, password: str) -> tuple[int, int]:
         if id_cuenta is None:
             referidor = _id_por_email(cuenta["referido_por"]) if cuenta.get("referido_por") else None
             id_cuenta = ejecutar(
-                "INSERT INTO cuentas (nombre, email, password_hash, rol, estado, fecha_nacimiento, referido_por) "
-                "VALUES (%s, %s, %s, %s, 'pendiente', %s, %s)",
+                # Las cuentas de la semilla son ficticias (.test): nacen con el correo ya verificado.
+                "INSERT INTO cuentas (nombre, email, password_hash, rol, estado, fecha_nacimiento, referido_por, "
+                "email_verificado_en) VALUES (%s, %s, %s, %s, 'pendiente', %s, %s, UTC_TIMESTAMP())",
                 (
                     cuenta["nombre"],
                     email,

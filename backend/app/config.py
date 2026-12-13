@@ -118,6 +118,9 @@ def cargar_configuracion() -> dict:
         "LOGIN_MAX_INTENTOS": int(os.environ.get("LOGIN_MAX_INTENTOS", "5")),
         "LOGIN_MAX_FALLOS_IP": int(os.environ.get("LOGIN_MAX_FALLOS_IP", "50")),
         "LOGIN_VENTANA_SEGUNDOS": 60 * int(os.environ.get("LOGIN_VENTANA_MINUTOS", "15")),
+        # Altas por IP y por hora: frena las cuentas desechables en serie.
+        "REGISTRO_MAX_POR_HORA": int(os.environ.get("LIMITE_REGISTROS_POR_HORA", "10")),
+        "VERIFICACION_HORAS": 24,
         "CORS_ORIGINS": [
             o.strip()
             for o in os.environ.get("CORS_ORIGINS", "").split(",")

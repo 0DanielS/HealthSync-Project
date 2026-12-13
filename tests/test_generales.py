@@ -1,7 +1,7 @@
 """Rutas generales: directorio, cuentas (IDOR), errores, CORS, cookie y API externa."""
 import requests
 
-from conftest import API, TIMEOUT, correo_unico, datos_paciente, ingresar
+from conftest import API, TIMEOUT, confirmar_correo, correo_unico, datos_paciente, ingresar
 
 
 def _paciente():
@@ -66,6 +66,7 @@ def test_cors_origen_ajeno():
 def test_cookie_httponly():
     email = correo_unico("cookie")
     requests.post(f"{API}/auth/registro", json=datos_paciente(email), timeout=TIMEOUT)
+    assert confirmar_correo(email)
     r = requests.post(f"{API}/auth/ingresar", json={"email": email, "password": "ClaveSegura123"}, timeout=TIMEOUT)
     cookie = r.headers.get("Set-Cookie", "").lower()
     assert "httponly" in cookie

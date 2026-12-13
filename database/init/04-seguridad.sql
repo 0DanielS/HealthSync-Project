@@ -22,3 +22,17 @@ CREATE TABLE limites_tasa (
     ventana_inicio  DATETIME    NOT NULL,
     cuenta          INT         NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- Verificación del correo: ninguna cuenta pasa a 'activo' (ni acredita puntos a su referidor)
+-- hasta que su dueño abre el enlace enviado a ese buzón. Se guarda la huella del token, que es
+-- de un solo uso y caduca.
+ALTER TABLE cuentas ADD COLUMN email_verificado_en DATETIME NULL;
+
+CREATE TABLE verificaciones_correo (
+    token_hash  CHAR(64)        PRIMARY KEY,
+    cuenta_id   BIGINT UNSIGNED NOT NULL,
+    expira_en   DATETIME        NOT NULL,
+    CONSTRAINT fk_verificaciones_cuenta FOREIGN KEY (cuenta_id)
+        REFERENCES cuentas (id) ON DELETE CASCADE,
+    INDEX ix_verificaciones_cuenta (cuenta_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
