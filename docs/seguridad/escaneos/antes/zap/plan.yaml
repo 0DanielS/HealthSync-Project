@@ -1,0 +1,157 @@
+env:
+  contexts:
+    - name: healthsync
+      urls: ["http://web"]
+      includePaths: ["http://web.*"]
+      excludePaths: ["http://web/api/auth/salir.*", "http://web/api/wearables/dispositivo.*"]
+  parameters:
+    failOnError: false
+    failOnWarning: false
+    progressToStdout: true
+jobs:
+  - type: passiveScan-config
+    parameters:
+      maxAlertsPerRule: 10
+      scanOnlyInScope: true
+  - type: replacer
+    parameters:
+      deleteAllRules: true
+    rules:
+      - description: "Sesión de paciente1 inyectada"
+        url: "http://web.*"
+        matchType: req_header
+        matchString: Cookie
+        matchRegex: false
+        replacementString: "sesion=<omitida>"
+  - type: requestor
+    requests:
+      - url: "http://web/"
+        method: "GET"
+      - url: "http://web/ingresar"
+        method: "GET"
+      - url: "http://web/registro"
+        method: "GET"
+      - url: "http://web/directorio"
+        method: "GET"
+      - url: "http://web/api/salud"
+        method: "GET"
+      - url: "http://web/api/config"
+        method: "GET"
+      - url: "http://web/api/directorio?q=Uno"
+        method: "GET"
+      - url: "http://web/api/auth/yo"
+        method: "GET"
+      - url: "http://web/api/cuentas/2"
+        method: "GET"
+      - url: "http://web/api/ejemplo/api-externa"
+        method: "GET"
+      - url: "http://web/api/creditos"
+        method: "GET"
+      - url: "http://web/api/referidos"
+        method: "GET"
+      - url: "http://web/api/wearables/metricas"
+        method: "GET"
+      - url: "http://web/api/wearables/metricas?tipo=heart-rate&dias=7"
+        method: "GET"
+      - url: "http://web/api/wearables/resumen"
+        method: "GET"
+      - url: "http://web/api/alertas"
+        method: "GET"
+      - url: "http://web/api/alertas/disparos"
+        method: "GET"
+      - url: "http://web/api/alertas/profesionales-vinculados"
+        method: "GET"
+      - url: "http://web/api/consultas/profesionales"
+        method: "GET"
+      - url: "http://web/api/consultas/franjas"
+        method: "GET"
+      - url: "http://web/api/consultas/citas"
+        method: "GET"
+      - url: "http://web/api/consultas/citas/1"
+        method: "GET"
+      - url: "http://web/api/consultas/citas/1/metricas"
+        method: "GET"
+      - url: "http://web/api/admin/solicitudes"
+        method: "GET"
+      - url: "http://web/api/admin/solicitudes/1/foto"
+        method: "GET"
+      - url: "http://web/api/auth/ingresar"
+        method: "POST"
+        headers:
+          - "Content-Type: application/json"
+        data: '{"email":"nadie@healthsync.test","password":"incorrecta"}'
+      - url: "http://web/api/auth/registro"
+        method: "POST"
+        headers:
+          - "Content-Type: application/json"
+        data: '{"nombre":"Zap Uno","email":"zap-uno@zap.test","password":"Clave-Segura-2026!","rol":"paciente","fecha_nacimiento":"1990-05-10","codigo_referido":""}'
+      - url: "http://web/api/cuentas/2"
+        method: "PUT"
+        headers:
+          - "Content-Type: application/json"
+        data: '{"nombre":"Paciente Uno"}'
+      - url: "http://web/api/alertas"
+        method: "POST"
+        headers:
+          - "Content-Type: application/json"
+        data: '{"tipo":"heart-rate","operador":"mayor","umbral":150,"notificar_profesional":false}'
+      - url: "http://web/api/alertas/1"
+        method: "PUT"
+        headers:
+          - "Content-Type: application/json"
+        data: '{"activa":true}'
+      - url: "http://web/api/creditos/transferir"
+        method: "POST"
+        headers:
+          - "Content-Type: application/json"
+        data: '{"email_destino":"paciente2@healthsync.test","monto":1}'
+      - url: "http://web/api/consultas/citas"
+        method: "POST"
+        headers:
+          - "Content-Type: application/json"
+        data: '{"franja_id":1,"consentimiento_metricas":false}'
+      - url: "http://web/api/consultas/citas/1/consentimiento"
+        method: "PUT"
+        headers:
+          - "Content-Type: application/json"
+        data: '{"consentimiento_metricas":true}'
+      - url: "http://web/api/consultas/citas/1/cancelar"
+        method: "POST"
+        headers:
+          - "Content-Type: application/json"
+        data: '{}'
+      - url: "http://web/api/referidos/canjear"
+        method: "POST"
+        headers:
+          - "Content-Type: application/json"
+        data: '{}'
+      - url: "http://web/api/wearables/sincronizar"
+        method: "POST"
+        headers:
+          - "Content-Type: application/json"
+        data: '{}'
+  - type: spider
+    parameters:
+      context: healthsync
+      url: "http://web"
+      maxDuration: 2
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 5
+  - type: activeScan
+    parameters:
+      context: healthsync
+      maxScanDurationInMins: 15
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 5
+  - type: report
+    parameters:
+      template: traditional-json
+      reportDir: /zap/wrk
+      reportFile: zap-reporte.json
+  - type: report
+    parameters:
+      template: traditional-html
+      reportDir: /zap/wrk
+      reportFile: zap-reporte.html

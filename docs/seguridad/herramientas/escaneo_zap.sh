@@ -113,7 +113,7 @@ docker run --rm --network "$red" -v "$DESTINO:/zap/wrk:rw" zaproxy/zap-stable:la
 # El valor de la cookie no se conserva en la evidencia.
 sed -i.bak "s/sesion=$cookie/sesion=<omitida>/" "$DESTINO/plan.yaml" && rm -f "$DESTINO/plan.yaml.bak"
 {
-  echo "version_zap: $(grep -m1 -oE 'ZAP [0-9.]+|Version: [0-9.]+' "$DESTINO/zap-consola.txt" || true)"
+  echo "version_zap: $(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["@version"])' "$DESTINO/zap-reporte.json")"
   echo "sesion_vigente_al_terminar: $(curl -sk -o /dev/null -w '%{http_code}' -b "sesion=$cookie" "$PUBLICA/api/auth/yo")"
 } > "$DESTINO/zap-control.txt"
 cat "$DESTINO/zap-control.txt"

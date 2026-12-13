@@ -19,7 +19,7 @@
       "id": "D-03",
       "estado": "FALLA",
       "titulo": "Atributos de la cookie de sesión",
-      "detalle": "faltan=['secure']; atributos=['expires=mon, 14 dec 2026 02:29:36 gmt', 'httponly', 'path=/', 'samesite=lax']"
+      "detalle": "faltan=['secure']; atributos=['expires=mon, 14 dec 2026 02:37:35 gmt', 'httponly', 'path=/', 'samesite=lax']"
     },
     {
       "id": "D-04",
@@ -82,16 +82,16 @@
       "detalle": "correo nuevo=201; correo ya registrado=409 {\"error\":\"El correo ya est\\u00e1 registrado.\"}"
     },
     {
+      "id": "D-16",
+      "estado": "FALLA",
+      "titulo": "Protección contra fuerza bruta en el inicio de sesión",
+      "detalle": "30 intentos fallidos en 2.6s -> {401: 30}; clave correcta inmediatamente después=200"
+    },
+    {
       "id": "D-10",
       "estado": "FALLA",
       "titulo": "Granja de referidos con cuentas títere sin verificar",
       "detalle": "10 altas con el código -> {201: 10}; puntos=100; canje premium=200"
-    },
-    {
-      "id": "D-16",
-      "estado": "FALLA",
-      "titulo": "Protección contra fuerza bruta en el inicio de sesión",
-      "detalle": "30 intentos fallidos en 2.7s -> {401: 30}; clave correcta inmediatamente después=200"
     },
     {
       "id": "D-11",

@@ -354,8 +354,8 @@ def main() -> int:
     d08_politica_contrasenas(c)
     d09_verificacion_correo(c)
     d12_enumeracion_registro(c)
-    d10_granja_referidos(c)
     d16_fuerza_bruta(c)
+    d10_granja_referidos(c)
     d11_limite_registros(c)
 
     fallas = sum(1 for r in resultados if r["estado"] == "FALLA")

@@ -1,0 +1,187 @@
+Found Java version 17.0.21.1
+Available memory: 7937 MB
+Using JVM args: -Xmx1984m
+586 [main] INFO  org.parosproxy.paros.Constant - Copying default configuration to /home/zap/.ZAP/config.xml
+773 [main] INFO  org.parosproxy.paros.Constant - Creating directory /home/zap/.ZAP/session
+774 [main] INFO  org.parosproxy.paros.Constant - Creating directory /home/zap/.ZAP/dirbuster
+774 [main] INFO  org.parosproxy.paros.Constant - Creating directory /home/zap/.ZAP/fuzzers
+774 [main] INFO  org.parosproxy.paros.Constant - Creating directory /home/zap/.ZAP/plugin
+Dec 13, 2026 6:30:02 PM java.util.prefs.FileSystemPreferences$1 run
+INFO: Created user preferences directory.
+Job passiveScan-config set maxAlertsPerRule = 10
+Job passiveScan-config set scanOnlyInScope = true
+Job replacer set deleteAllRules = true
+Job replacer set description = Sesión de paciente1 inyectada
+Job replacer set url = http://web.*
+Job replacer set matchType = req_header
+Job replacer set matchString = Cookie
+Job replacer set matchRegex = false
+Job replacer set replacementString = sesion=.eJxNjDEKgDAQBL8iWwdBy1Q-wcY6nPHAQHIJ8SxE_LspLGx3ZvaGK1wTCYvCaj3ZgBOFCItCPrSZh2lnirofl_he-VAYhM35s0GCHQ0kp7VyS-Yv6RbJzar5_4PnBXCJJik.ax7kHw.dxYq7oVSoNSV0QzmL4eZggo1LVQ
+Job requestor set url = http://web/
+Job requestor set method = GET
+Job requestor set url = http://web/ingresar
+Job requestor set method = GET
+Job requestor set url = http://web/registro
+Job requestor set method = GET
+Job requestor set url = http://web/directorio
+Job requestor set method = GET
+Job requestor set url = http://web/api/salud
+Job requestor set method = GET
+Job requestor set url = http://web/api/config
+Job requestor set method = GET
+Job requestor set url = http://web/api/directorio?q=Uno
+Job requestor set method = GET
+Job requestor set url = http://web/api/auth/yo
+Job requestor set method = GET
+Job requestor set url = http://web/api/cuentas/2
+Job requestor set method = GET
+Job requestor set url = http://web/api/ejemplo/api-externa
+Job requestor set method = GET
+Job requestor set url = http://web/api/creditos
+Job requestor set method = GET
+Job requestor set url = http://web/api/referidos
+Job requestor set method = GET
+Job requestor set url = http://web/api/wearables/metricas
+Job requestor set method = GET
+Job requestor set url = http://web/api/wearables/metricas?tipo=heart-rate&dias=7
+Job requestor set method = GET
+Job requestor set url = http://web/api/wearables/resumen
+Job requestor set method = GET
+Job requestor set url = http://web/api/alertas
+Job requestor set method = GET
+Job requestor set url = http://web/api/alertas/disparos
+Job requestor set method = GET
+Job requestor set url = http://web/api/alertas/profesionales-vinculados
+Job requestor set method = GET
+Job requestor set url = http://web/api/consultas/profesionales
+Job requestor set method = GET
+Job requestor set url = http://web/api/consultas/franjas
+Job requestor set method = GET
+Job requestor set url = http://web/api/consultas/citas
+Job requestor set method = GET
+Job requestor set url = http://web/api/consultas/citas/1
+Job requestor set method = GET
+Job requestor set url = http://web/api/consultas/citas/1/metricas
+Job requestor set method = GET
+Job requestor set url = http://web/api/admin/solicitudes
+Job requestor set method = GET
+Job requestor set url = http://web/api/admin/solicitudes/1/foto
+Job requestor set method = GET
+Job requestor set url = http://web/api/auth/ingresar
+Job requestor set method = POST
+Job requestor set headers = [Content-Type: application/json]
+Job requestor set data = {"email":"nadie@healthsync.test","password":"incorrecta"}
+Job requestor set url = http://web/api/auth/registro
+Job requestor set method = POST
+Job requestor set headers = [Content-Type: application/json]
+Job requestor set data = {"nombre":"Zap Uno","email":"zap-uno@zap.test","password":"Clave-Segura-2026!","rol":"paciente","fecha_nacimiento":"1990-05-10","codigo_referido":""}
+Job requestor set url = http://web/api/cuentas/2
+Job requestor set method = PUT
+Job requestor set headers = [Content-Type: application/json]
+Job requestor set data = {"nombre":"Paciente Uno"}
+Job requestor set url = http://web/api/alertas
+Job requestor set method = POST
+Job requestor set headers = [Content-Type: application/json]
+Job requestor set data = {"tipo":"heart-rate","operador":"mayor","umbral":150,"notificar_profesional":false}
+Job requestor set url = http://web/api/alertas/1
+Job requestor set method = PUT
+Job requestor set headers = [Content-Type: application/json]
+Job requestor set data = {"activa":true}
+Job requestor set url = http://web/api/creditos/transferir
+Job requestor set method = POST
+Job requestor set headers = [Content-Type: application/json]
+Job requestor set data = {"email_destino":"paciente2@healthsync.test","monto":1}
+Job requestor set url = http://web/api/consultas/citas
+Job requestor set method = POST
+Job requestor set headers = [Content-Type: application/json]
+Job requestor set data = {"franja_id":1,"consentimiento_metricas":false}
+Job requestor set url = http://web/api/consultas/citas/1/consentimiento
+Job requestor set method = PUT
+Job requestor set headers = [Content-Type: application/json]
+Job requestor set data = {"consentimiento_metricas":true}
+Job requestor set url = http://web/api/consultas/citas/1/cancelar
+Job requestor set method = POST
+Job requestor set headers = [Content-Type: application/json]
+Job requestor set data = {}
+Job requestor set url = http://web/api/referidos/canjear
+Job requestor set method = POST
+Job requestor set headers = [Content-Type: application/json]
+Job requestor set data = {}
+Job requestor set url = http://web/api/wearables/sincronizar
+Job requestor set method = POST
+Job requestor set headers = [Content-Type: application/json]
+Job requestor set data = {}
+Job spider set context = healthsync
+Job spider set url = http://web
+Job spider set maxDuration = 2
+Job passiveScan-wait set maxDuration = 5
+Job activeScan set context = healthsync
+Job activeScan set maxScanDurationInMins = 15
+Job passiveScan-wait set maxDuration = 5
+Job report set template = traditional-json
+Job report set reportDir = /zap/wrk
+Job report set reportFile = zap-reporte.json
+Job report set template = traditional-html
+Job report set reportDir = /zap/wrk
+Job report set reportFile = zap-reporte.html
+Job passiveScan-config started
+Job passiveScan-config finished, time taken: 00:00:00
+Job replacer set deleteAllRules = true
+Job replacer started
+Existing Replace rules deleted
+Job replacer finished, time taken: 00:00:00
+Job requestor started
+Job requestor requesting URL http://web/
+Job requestor requesting URL http://web/ingresar
+Job requestor requesting URL http://web/registro
+Job requestor requesting URL http://web/directorio
+Job requestor requesting URL http://web/api/salud
+Job requestor requesting URL http://web/api/config
+Job requestor requesting URL http://web/api/directorio?q=Uno
+Job requestor requesting URL http://web/api/auth/yo
+Job requestor requesting URL http://web/api/cuentas/2
+Job requestor requesting URL http://web/api/ejemplo/api-externa
+Job requestor requesting URL http://web/api/creditos
+Job requestor requesting URL http://web/api/referidos
+Job requestor requesting URL http://web/api/wearables/metricas
+Job requestor requesting URL http://web/api/wearables/metricas?tipo=heart-rate&dias=7
+Job requestor requesting URL http://web/api/wearables/resumen
+Job requestor requesting URL http://web/api/alertas
+Job requestor requesting URL http://web/api/alertas/disparos
+Job requestor requesting URL http://web/api/alertas/profesionales-vinculados
+Job requestor requesting URL http://web/api/consultas/profesionales
+Job requestor requesting URL http://web/api/consultas/franjas
+Job requestor requesting URL http://web/api/consultas/citas
+Job requestor requesting URL http://web/api/consultas/citas/1
+Job requestor requesting URL http://web/api/consultas/citas/1/metricas
+Job requestor requesting URL http://web/api/admin/solicitudes
+Job requestor requesting URL http://web/api/admin/solicitudes/1/foto
+Job requestor requesting URL http://web/api/auth/ingresar
+Job requestor requesting URL http://web/api/auth/registro
+Job requestor requesting URL http://web/api/cuentas/2
+Job requestor requesting URL http://web/api/alertas
+Job requestor requesting URL http://web/api/alertas/1
+Job requestor requesting URL http://web/api/creditos/transferir
+Job requestor requesting URL http://web/api/consultas/citas
+Job requestor requesting URL http://web/api/consultas/citas/1/consentimiento
+Job requestor requesting URL http://web/api/consultas/citas/1/cancelar
+Job requestor requesting URL http://web/api/referidos/canjear
+Job requestor requesting URL http://web/api/wearables/sincronizar
+Job requestor finished, time taken: 00:00:01
+Job spider started
+Job spider requesting URL http://web
+Job spider found 52 URLs
+Job spider finished, time taken: 00:00:00
+Job passiveScan-wait started
+Job passiveScan-wait finished, time taken: 00:00:08
+Job activeScan started
+Job activeScan finished, time taken: 00:06:32
+Job passiveScan-wait started
+Job passiveScan-wait finished, time taken: 00:00:00
+Job report started
+Job report generated report /zap/wrk/zap-reporte.json
+Job report finished, time taken: 00:00:00
+Job report started
+Job report generated report /zap/wrk/zap-reporte.html
+Job report finished, time taken: 00:00:00
+Automation plan succeeded!
