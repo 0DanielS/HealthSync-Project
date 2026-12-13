@@ -15,7 +15,7 @@ def nuevo_paciente(saldo: int = 0):
     assert r.status_code == 201, r.text
     if saldo:
         fondear(email, saldo)
-    return email, ingresar(email, "Segura123")
+    return email, ingresar(email, "ClaveSegura123")
 
 
 def resumen(s):

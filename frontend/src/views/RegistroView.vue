@@ -58,7 +58,8 @@ function elegirFoto(evento) {
 // Validaciones solo de UX; el backend es la autoridad.
 function validar() {
   const f = formulario.value;
-  if (f.password.length < 8) return "La contraseña debe tener al menos 8 caracteres.";
+  if (f.password.length < 12) return "La contraseña debe tener al menos 12 caracteres.";
+  if (!/\p{L}/u.test(f.password) || !/\d/.test(f.password)) return "La contraseña debe combinar letras y números.";
   if (!f.fecha_nacimiento) return "La fecha de nacimiento es obligatoria.";
   if (esProfesional.value && foto.value) {
     if (!TIPOS_FOTO.includes(foto.value.type)) return "La foto debe ser PNG o JPEG.";
@@ -112,7 +113,7 @@ async function registrar() {
       <div class="mb-3">
         <label class="form-label" for="password">Contraseña</label>
         <input id="password" v-model="formulario.password" type="password" class="form-control" autocomplete="new-password" />
-        <div class="form-text">Mínimo 8 caracteres.</div>
+        <div class="form-text">Mínimo 12 caracteres, con letras y números.</div>
       </div>
       <div class="mb-3">
         <label class="form-label" for="fecha_nacimiento">Fecha de nacimiento</label>

@@ -29,7 +29,7 @@ def datos_paciente(email: str) -> dict:
     return {
         "nombre": "Paciente de Prueba",
         "email": email,
-        "password": "Segura123",
+        "password": "ClaveSegura123",
         "rol": "paciente",
         "fecha_nacimiento": "1990-05-10",
     }
@@ -46,7 +46,7 @@ def registrar_profesional(email: str, *, con_foto: bool = True, **extra) -> requ
     campos = {
         "nombre": "Profesional de Prueba",
         "email": email,
-        "password": "Segura123",
+        "password": "ClaveSegura123",
         "rol": "profesional",
         "fecha_nacimiento": "1980-01-01",
         "numero_tarjeta": "TP-1234",
@@ -123,7 +123,7 @@ def profesional_activo() -> tuple[str, requests.Session]:
     if pendiente:  # si no está, el robot de validación ya lo aprobó
         r = admin.post(f"{API}/admin/solicitudes/{pendiente['id']}/aprobar", timeout=TIMEOUT)
         assert r.status_code in (200, 409), r.text  # 409: el robot se adelantó
-    return email, ingresar(email, "Segura123")
+    return email, ingresar(email, "ClaveSegura123")
 
 
 def paciente_con_saldo(n: int) -> tuple[str, requests.Session]:
@@ -132,4 +132,4 @@ def paciente_con_saldo(n: int) -> tuple[str, requests.Session]:
     assert sesion().post(f"{API}/auth/registro", json=datos_paciente(email), timeout=TIMEOUT).status_code == 201
     if n:
         fondear(email, n)
-    return email, ingresar(email, "Segura123")
+    return email, ingresar(email, "ClaveSegura123")

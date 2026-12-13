@@ -11,7 +11,7 @@ def registrar(email: str, **extra):
 def nuevo_paciente():
     e = correo_unico("ref")
     assert registrar(e).status_code == 201
-    return ingresar(e, "Segura123")
+    return ingresar(e, "ClaveSegura123")
 
 
 def test_referido_paciente_suma_10_puntos():

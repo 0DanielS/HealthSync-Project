@@ -64,8 +64,31 @@ def texto(
     return valor
 
 
-def password(datos: dict, campo: str = "password", *, min_len: int = 8, max_len: int = 128) -> str:
-    """Nunca hace strip: el login compara el valor tal cual y los espacios cuentan como carácter."""
+# Contraseñas que cumplen la longitud y la mezcla pero encabezan los diccionarios de ataque.
+_CLAVES_COMUNES = frozenset(
+    {
+        "password1234",
+        "password12345",
+        "contrasena123",
+        "contraseña123",
+        "qwerty123456",
+        "qwertyuiop123",
+        "123456789abc",
+        "abc123456789",
+        "administrador1",
+        "healthsync123",
+        "healthsync2026",
+        "1q2w3e4r5t6y",
+    }
+)
+_MIN_CARACTERES_DISTINTOS = 5
+
+
+def password(datos: dict, campo: str = "password", *, min_len: int = 12, max_len: int = 128) -> str:
+    """Política de contraseñas nuevas: 12 caracteres o más, con letras y números, y no trivial.
+
+    Nunca hace strip: el login compara el valor tal cual y los espacios cuentan como carácter.
+    """
     valor = datos.get(campo)
     if not isinstance(valor, str):
         _rechazar(campo, "debe ser texto")
@@ -73,6 +96,10 @@ def password(datos: dict, campo: str = "password", *, min_len: int = 8, max_len:
         _rechazar(campo, f"debe tener al menos {min_len} caracteres")
     if len(valor) > max_len:
         _rechazar(campo, f"no puede superar {max_len} caracteres")
+    if not any(c.isalpha() for c in valor) or not any(c.isdigit() for c in valor):
+        _rechazar(campo, "debe combinar letras y números")
+    if valor.lower() in _CLAVES_COMUNES or len(set(valor)) < _MIN_CARACTERES_DISTINTOS:
+        _rechazar(campo, "es demasiado común o repetitiva")
     return valor
 
 
