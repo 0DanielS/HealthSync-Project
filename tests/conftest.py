@@ -8,7 +8,7 @@ from uuid import uuid4
 import requests
 
 # Acceso público, pasando por nginx.
-API = os.environ.get("API_URL", "http://web/api")
+API = os.environ.get("API_URL", "http://web:8080/api")
 # Acceso directo al backend: solo para /internal, que nginx no expone.
 BACKEND = os.environ.get("BACKEND_URL", "http://backend:8000/api")
 MAILPIT = "http://mailpit:8025/api/v1"

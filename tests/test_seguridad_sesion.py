@@ -97,7 +97,7 @@ def test_sec_fetch_site_cross_site_403():
 
 def test_origen_propio_y_sin_cabeceras_pasan():
     _, pac = paciente_con_saldo(0)
-    for cabeceras in ({}, {"Origin": "http://web"}, {"Sec-Fetch-Site": "same-origin"}):
+    for cabeceras in ({}, {"Origin": "http://web:8080"}, {"Sec-Fetch-Site": "same-origin"}):
         r = pac.post(f"{API}/creditos/transferir", json=CUERPO_TRANSFERENCIA, headers=cabeceras, timeout=TIMEOUT)
         assert r.status_code == 400, (cabeceras, r.text)  # llegó a la validación del monto
 

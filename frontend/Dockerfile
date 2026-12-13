@@ -8,6 +8,12 @@ RUN npm run build
 
 # Etapa 2: nginx
 FROM nginx:1.30-alpine
+COPY nginx.principal.conf /etc/nginx/nginx.conf
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=construccion /app/dist /usr/share/nginx/html
-EXPOSE 80
+# Sin privilegios: nginx corre como el usuario "nginx" y escucha en un puerto alto.
+RUN chown -R nginx:nginx /etc/nginx/conf.d /var/cache/nginx
+USER nginx
+EXPOSE 8080
+HEALTHCHECK --interval=10s --timeout=3s --retries=5 \
+    CMD ["wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/salud-web"]

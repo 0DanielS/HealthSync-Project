@@ -111,7 +111,7 @@ services:
     # Sirve la SPA (Vue) y redirige /api al backend.
     build: ./frontend
     ports:
-      - "127.0.0.1:8080:80"
+      - "127.0.0.1:8080:8080"
     depends_on:
       backend:
         condition: service_healthy

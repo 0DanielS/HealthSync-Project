@@ -7,4 +7,6 @@ RUN pip install -r requirements.txt
 COPY app.py .
 USER mock
 EXPOSE 9000
+HEALTHCHECK --interval=10s --timeout=3s --retries=5 \
+    CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:9000/salud', timeout=2)"]
 CMD ["gunicorn", "--bind", "0.0.0.0:9000", "--workers", "2", "--threads", "4", "--access-logfile", "-", "app:app"]
