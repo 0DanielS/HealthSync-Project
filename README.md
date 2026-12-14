@@ -6,7 +6,7 @@ Todo corre con Docker Compose: frontend Vue servido por nginx, backend Flask, My
 
 - Enunciado y datos del caso: [`casos/healthsync`](casos/healthsync/README.md).
 - Ficha de entrega (cuentas, estado de módulos, limitaciones): [`ENTREGA.md`](ENTREGA.md).
-- Decisiones de seguridad (ADR): [`docs/decisions/0001-seguridad-fase1.md`](docs/decisions/0001-seguridad-fase1.md).
+- Decisiones de seguridad (ADR): [`docs/decisions/0001-seguridad-fase1.md`](docs/decisions/0001-seguridad-fase1.md) y [`docs/decisions/0002-seguridad-fase3.md`](docs/decisions/0002-seguridad-fase3.md).
 - Guía para levantar y auditar esta aplicación: [`GUIA_AUDITOR.md`](GUIA_AUDITOR.md).
 
 ## Requisitos
@@ -83,7 +83,7 @@ Navegador ──► 127.0.0.1:8443 ── web (nginx TLS + SPA Vue) ─/api─�
 
 | Servicio | Tecnología | Función |
 |---|---|---|
-| `web` | nginx 1.30 + Vue 3 + Bootstrap 5 | Sirve la SPA y redirige `/api` al backend. Responde 404 en `/api/internal/`. Puerto 8080. |
+| `web` | nginx 1.30 + Vue 3 + Bootstrap 5 | Sirve la SPA y redirige `/api` al backend. Responde 404 en `/api/internal/`. Puerto 8443 (HTTPS); el 8080 solo redirige. |
 | `backend` | Python 3.13, Flask 3.1, gunicorn | API REST con la lógica de negocio. |
 | `seed` | (misma imagen del backend) | Se ejecuta una vez al arrancar: crea el administrador, las cuentas de prueba y sus datos. Es idempotente. |
 | `db` | MySQL 8.4 LTS | Base de datos. Puerto 3306. |
@@ -145,7 +145,7 @@ Todas las rutas cuelgan de `/api`. "Sesión" significa cualquier usuario con ses
 Las pruebas de backend son de integración: pegan a la aplicación levantada por HTTP. Con la pila arriba:
 
 ```bash
-# Suite completa: 145 pruebas, unos 2,5 minutos (incluye las que esperan a los robots)
+# Suite completa: 167 pruebas, unos 3 minutos (incluye las que esperan a los robots)
 docker compose --profile pruebas run --rm pruebas pytest -q tests
 
 # Versión rápida: omite las pruebas marcadas "lento" (las que esperan a los robots)

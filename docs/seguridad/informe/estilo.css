@@ -1,4 +1,5 @@
-@page { size: A4; margin: 17mm 15mm 18mm 15mm; }
+@page { size: A4; margin: 17mm 15mm 18mm 15mm; @bottom-center { content: counter(page); font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; font-size: 8pt; color: #5a6675; } }
+@page :first { @bottom-center { content: none; } }
 * { box-sizing: border-box; }
 html { font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; font-size: 9.6pt; line-height: 1.42; color: #1b2430; }
 body { margin: 0; }
@@ -10,6 +11,12 @@ ul { margin: 0 0 7pt; padding-left: 15pt; }
 li { margin-bottom: 4pt; }
 code { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 8.3pt; background: #eef1f5; padding: 0.3pt 2.5pt; border-radius: 2pt; overflow-wrap: anywhere; }
 .pie { font-size: 8.2pt; color: #5a6675; }
+a { color: inherit; text-decoration: none; border-bottom: 0.5pt dotted #7a8796; }
+b, .insignia, td code { white-space: nowrap; }
+td:nth-child(n+2) code { white-space: normal; }
+table.evidencia td code { white-space: nowrap; }
+.referencias li { font-size: 8.8pt; }
+.nota ul { margin: 4pt 0 4pt; }
 
 .portada { height: 255mm; display: flex; flex-direction: column; justify-content: center; break-after: page; }
 .portada .curso { text-transform: uppercase; letter-spacing: 1.5pt; font-size: 9pt; color: #0b6e4f; font-weight: 600; margin-bottom: 10pt; }
@@ -36,7 +43,12 @@ table.comparacion td:nth-child(3), table.comparacion th:nth-child(3) { text-alig
 table.desde2 td:nth-child(2), table.desde2 th:nth-child(2) { text-align: right; white-space: nowrap; }
 table.hallazgos td:nth-child(1), table.plan td:nth-child(1), table.dast td:nth-child(1), table.cumplimiento td:nth-child(1) { white-space: nowrap; }
 table.hallazgos td:nth-child(4) { white-space: nowrap; }
-table.plan td:nth-child(5), table.plan td:nth-child(6), table.commits td:nth-child(2) { white-space: nowrap; }
+table.plan td:nth-child(5), table.plan td:nth-child(7), table.commits td:nth-child(2), table.calendario td:nth-child(2) { white-space: nowrap; }
+table.plan td:nth-child(2) { width: 21%; }
+table.plan td:nth-child(3) { width: 22%; }
+table.plan td:nth-child(4) { width: 11%; }
+table.hallazgos td:nth-child(5) { width: 24%; }
+table.calendario { width: 70%; }
 table.cumplimiento td:nth-child(2) { width: 27%; }
 table.cumplimiento td:nth-child(3), table.cumplimiento td:nth-child(4) { white-space: nowrap; }
 
@@ -54,6 +66,8 @@ table.cumplimiento td:nth-child(3), table.cumplimiento td:nth-child(4) { white-s
 .estado.falla { color: #c0392b; }
 
 .hallazgo { margin: 0 0 12pt; padding-top: 2pt; }
+.hallazgo h3 + p { break-before: avoid; }
+h3 + p { break-after: avoid; }
 .hallazgo h3 { border-top: 0.8pt solid #b9c3cf; padding-top: 8pt; margin-top: 10pt; }
 .hallazgo .cvss { font-weight: 400; font-size: 8pt; color: #5a6675; margin-left: 4pt; }
 table.evidencia { font-size: 8.3pt; margin: 4pt 0 5pt; break-inside: avoid; }
@@ -61,6 +75,8 @@ table.evidencia th { text-align: left; width: 27mm; color: #5a6675; font-weight:
 table.evidencia td { padding: 2.2pt 0; border-bottom: 0.4pt solid #e3e8ee; overflow-wrap: anywhere; }
 
 pre { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 7.1pt; line-height: 1.36; background: #f6f8fa; border: 0.5pt solid #d8dee6; border-radius: 3pt; padding: 6pt 8pt; margin: 4pt 0 8pt; white-space: pre-wrap; overflow-wrap: anywhere; break-inside: avoid; }
+pre.diff { break-inside: auto; orphans: 4; widows: 4; }
+pre.salida .ruta { color: #5a6675; font-weight: 700; }
 pre.diff .ruta { color: #5a6675; }
 pre.diff .mas { color: #0a5c3f; background: #e3f4ea; }
 pre.diff .menos { color: #a12a1e; background: #fbe6e3; }

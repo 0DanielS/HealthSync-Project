@@ -7,7 +7,7 @@
 - **Grupo:** grupo80
 - **Integrantes:** Nestor Alejandro Rodriguez, Carlos Daniel Sandoval
 - **Caso:** healthsync
-- **Versión entregada:** commit `0e3ef44` (`0e3ef448ba08ccb0955742e555cd33f04589e8f7`), rama `main`. El código entregado es idéntico a ese commit; el único cambio posterior es esta línea de la ficha.
+- **Versión entregada:** commit `0e3ef44` (`0e3ef448ba08ccb0955742e555cd33f04589e8f7`), rama `main`. El código entregado en la fase 1 es idéntico a ese commit. La rama `seguridad/fase3-remediaciones` añade las remediaciones de la fase 3 sobre esa base (etiqueta `fase3-base`).
 - **Fecha:** 2026-12-03
 
 ## Cómo levantar la aplicación
@@ -90,7 +90,7 @@ La fase 3 (`docs/decisions/0002-seguridad-fase3.md` e informe en `docs/seguridad
 - **Correo sin límite por intervalo.** Cada paciente tiene un tope de 20 alertas, pero no hay límite de correos por unidad de tiempo: una alerta puede enviar un correo por cada lectura que la cumpla.
 - **El bloqueo por intentos puede usarse para molestar.** Quien conozca un correo puede bloquear esa cuenta 30 minutos con seis intentos; se prefirió ese costo al de permitir fuerza bruta.
 - **Certificado autofirmado y tráfico interno en claro.** El TLS termina en nginx; entre contenedores (nginx, backend, MySQL, robots) el tráfico va sin cifrar por la red interna de Docker.
-- **CVE sin parche del proveedor** en paquetes de Debian de las imágenes base (util-linux, sqlite, ncurses); el detalle está en el informe.
+- **CVE sin parche del proveedor** en paquetes de Debian de las imágenes base (util-linux, sqlite, ncurses, systemd, acl, perl y libcurl); el detalle está en el informe.
 - **Aprobación automática solo por completitud**, como pide el enunciado del caso: el robot no verifica que la tarjeta profesional sea auténtica.
 - **Endurecimiento extra de contenedores** (sistema de archivos de solo lectura, límites de recursos, perfiles seccomp) no aplicado.
 

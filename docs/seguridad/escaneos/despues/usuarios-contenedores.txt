@@ -1,0 +1,22 @@
+Control: ningún contenedor de servicio corre como root (V-02) y todos informan su estado (V-14)
+commit: f83e4472af05adc1d23438d0723f9b5c074946e3
+fecha_utc: 2026-12-14T02:13:45Z
+
+$ docker compose exec <servicio> id -u
+backend            uid=10001
+db                 uid=999
+mailpit            uid=10005
+mock-api           uid=10002
+web                uid=101
+worker-alertas     uid=10003
+worker-validacion  uid=10003
+
+$ docker compose ps -a
+backend            running  Up 7 hours (healthy)
+db                 running  Up 7 hours (healthy)
+mailpit            running  Up 7 hours (healthy)
+mock-api           running  Up 7 hours (healthy)
+seed               exited   Exited (0) 7 hours ago
+web                running  Up 7 hours (healthy)
+worker-alertas     running  Up 7 hours (healthy)
+worker-validacion  running  Up 7 hours (healthy)
