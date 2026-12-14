@@ -21,7 +21,7 @@ def test_registro_profesional_con_foto_queda_pendiente():
     # Menor de edad: el robot de validación no lo aprueba y sigue pendiente.
     r = registrar_profesional(e, fecha_nacimiento="2012-01-01")
     assert r.status_code == 201, r.text
-    login = sesion().post(f"{API}/auth/ingresar", json={"email": e, "password": "Segura123"}, timeout=TIMEOUT)
+    login = sesion().post(f"{API}/auth/ingresar", json={"email": e, "password": "ClaveSegura123"}, timeout=TIMEOUT)
     assert login.status_code == 403
 
 
@@ -61,7 +61,7 @@ def test_registro_profesional_sin_foto_permitido():
 def test_paciente_activo_tiene_codigo():
     e = correo_unico("pac")
     assert sesion().post(f"{API}/auth/registro", json=datos_paciente(e), timeout=TIMEOUT).status_code == 201
-    s = ingresar(e, "Segura123")
+    s = ingresar(e, "ClaveSegura123")
     r = s.get(f"{API}/referidos", timeout=TIMEOUT)
     assert r.status_code == 200 and len(r.json()["codigo"]) == 8
 

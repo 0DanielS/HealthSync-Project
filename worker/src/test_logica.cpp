@@ -37,6 +37,16 @@ int main() {
 
     assert(partir_linea("a||c").size() == 3);
 
+    assert(intervalo_valido("1") == 1);
+    assert(intervalo_valido("3600") == 3600);
+    assert(intervalo_valido(nullptr) == 60);
+    assert(intervalo_valido("") == 60);
+    assert(intervalo_valido("0") == 60);
+    assert(intervalo_valido("-5") == 60);
+    assert(intervalo_valido("3601") == 60);
+    assert(intervalo_valido("12abc") == 60);
+    assert(intervalo_valido("99999999999999999999") == 60);
+
     std::cout << "test_logica: OK" << std::endl;
     return 0;
 }

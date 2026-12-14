@@ -1,0 +1,103 @@
+{
+  "base": "http://127.0.0.1:8080",
+  "fallas": 14,
+  "correctos": 2,
+  "resultados": [
+    {
+      "id": "D-01",
+      "estado": "FALLA",
+      "titulo": "Cabeceras de seguridad en la SPA",
+      "detalle": "ausentes=['Content-Security-Policy', 'X-Frame-Options', 'X-Content-Type-Options', 'Referrer-Policy', 'Permissions-Policy']; Server='nginx/1.30.9'"
+    },
+    {
+      "id": "D-02",
+      "estado": "FALLA",
+      "titulo": "Transporte cifrado",
+      "detalle": "la aplicación responde 200 por HTTP en claro, sin redirección ni HSTS"
+    },
+    {
+      "id": "D-03",
+      "estado": "FALLA",
+      "titulo": "Atributos de la cookie de sesión",
+      "detalle": "faltan=['secure']; atributos=['expires=mon, 14 dec 2026 02:37:35 gmt', 'httponly', 'path=/', 'samesite=lax']"
+    },
+    {
+      "id": "D-04",
+      "estado": "FALLA",
+      "titulo": "Credenciales por defecto publicadas en el repositorio",
+      "detalle": "aceptadas=['admin@plantilla.test/admin123 (rol=admin)', 'paciente1@healthsync.test/prueba123 (rol=paciente)', 'profesional1@healthsync.test/prueba123 (rol=profesional)']"
+    },
+    {
+      "id": "D-05",
+      "estado": "FALLA",
+      "titulo": "Revocación de la sesión al cerrar sesión",
+      "detalle": "cookie copiada: antes de salir /auth/yo=200; después /auth/yo=200, /creditos=200"
+    },
+    {
+      "id": "D-06",
+      "estado": "FALLA",
+      "titulo": "Cuenta de base de datos del backend",
+      "detalle": "usuario=root@%; privilegios peligrosos=['DROP', 'SHUTDOWN', 'FILE', 'SUPER']; grants=GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, DROP, RELOAD, SHUTDOWN, PROCESS, FILE, REFERENCES, INDEX, ALTER, SHOW DATABASES, SUPER, CREATE TEMPORARY | GRANT ALLOW_NONEXISTENT_DEFINER,APPLICATION_PASSWORD_ADMIN,AUDIT_ABORT_EXEMPT,AUDIT_ADMIN,AUTHENTICATION_POLICY_ADMIN,BACKUP_ADMIN,BINLOG_ADMIN,BIN"
+    },
+    {
+      "id": "D-07",
+      "estado": "FALLA",
+      "titulo": "Usuario del proceso principal de cada contenedor",
+      "detalle": "uid={'backend': '0', 'web': '0', 'mock-api': '10002', 'worker-alertas': '10003'}; como root=['backend', 'web']"
+    },
+    {
+      "id": "D-13",
+      "estado": "OK",
+      "titulo": "Control de acceso (IDOR, panel y rutas internas)",
+      "detalle": "{'GET cuenta ajena': 403, 'PUT cuenta ajena': 403, 'panel admin': 403, 'interno por nginx': 404}"
+    },
+    {
+      "id": "D-14",
+      "estado": "OK",
+      "titulo": "Defensa CSRF (origen y tipo de contenido)",
+      "detalle": "Origin ajeno=403; formulario urlencoded=415"
+    },
+    {
+      "id": "D-15",
+      "estado": "FALLA",
+      "titulo": "Token interno de los robots con el valor público 'worker-token'",
+      "detalle": "respuesta de /api/internal con el token público=200"
+    },
+    {
+      "id": "D-08",
+      "estado": "FALLA",
+      "titulo": "Política de contraseñas en el registro",
+      "detalle": "contraseñas triviales aceptadas=['12345678', 'password', 'aaaaaaaa']"
+    },
+    {
+      "id": "D-09",
+      "estado": "FALLA",
+      "titulo": "Verificación del correo antes de activar la cuenta",
+      "detalle": "alta con correo inventado=201; ingreso sin verificar=200"
+    },
+    {
+      "id": "D-12",
+      "estado": "FALLA",
+      "titulo": "Enumeración de cuentas en el registro",
+      "detalle": "correo nuevo=201; correo ya registrado=409 {\"error\":\"El correo ya est\\u00e1 registrado.\"}"
+    },
+    {
+      "id": "D-16",
+      "estado": "FALLA",
+      "titulo": "Protección contra fuerza bruta en el inicio de sesión",
+      "detalle": "30 intentos fallidos en 2.6s -> {401: 30}; clave correcta inmediatamente después=200"
+    },
+    {
+      "id": "D-10",
+      "estado": "FALLA",
+      "titulo": "Granja de referidos con cuentas títere sin verificar",
+      "detalle": "10 altas con el código -> {201: 10}; puntos=100; canje premium=200"
+    },
+    {
+      "id": "D-11",
+      "estado": "FALLA",
+      "titulo": "Límite de registros automatizados por origen",
+      "detalle": "25 altas seguidas -> {201: 25}"
+    }
+  ]
+}

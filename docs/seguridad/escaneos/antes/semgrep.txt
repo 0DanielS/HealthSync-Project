@@ -1,0 +1,36 @@
+                   
+                   
+┌─────────────────┐
+│ 4 Code Findings │
+└─────────────────┘
+                      
+    backend/Dockerfile
+   ❯❯❱ dockerfile.security.missing-user.missing-user
+          By not specifying a USER, a program in the container may run as 'root'. This is a security hazard.
+          If an attacker can control a process running as root, they may have control over the container.   
+          Ensure that the last USER in a Dockerfile is a USER other than 'root'.                            
+          Details: https://sg.run/Gbvn                                                                      
+                                                                                                            
+           ▶▶┆ Autofix ▶ USER non-root CMD ["gunicorn", "-c", "gunicorn.conf.py", "app:create_app()"]
+           19┆ CMD ["gunicorn", "-c", "gunicorn.conf.py", "app:create_app()"]
+                         
+    backend/app/config.py
+    ❯❱ python.lang.security.audit.logging.logger-credential-leak.python-logger-credential-disclosure
+          Detected a python logger call with a potential hardcoded secret "SECRET_KEY no definida o débil: se
+          usa una clave generada guardada en %s" being logged. This may lead to secret credentials being     
+          exposed. Make sure that the logger is not logging  sensitive information.                          
+          Details: https://sg.run/ydNx                                                                       
+                                                                                                             
+           46┆ log.warning("SECRET_KEY no definida o débil: se usa una clave generada guardada en %s",
+               ruta)                                                                                  
+                       
+    frontend/nginx.conf
+    ❯❱ generic.nginx.security.request-host-used.request-host-used
+          '$http_host' and '$host' variables may contain a malicious value from attacker controlled 'Host'
+          request header. Use an explicitly configured host value or a allow list for validation.         
+          Details: https://sg.run/4x3Z                                                                    
+                                                                                                          
+           18┆ # $http_host conserva el puerto (127.0.0.1:8080): el backend compara el Origin del
+               navegador con él.                                                                 
+            ⋮┆----------------------------------------
+           19┆ proxy_set_header Host $http_host;

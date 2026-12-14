@@ -152,7 +152,7 @@ watch(dias, cargarMetricas);
         </template>
         <template v-if="cita.notas">
           <dt class="col-sm-3">Notas</dt>
-          <dd class="col-sm-9" style="white-space: pre-wrap">{{ cita.notas }}</dd>
+          <dd class="col-sm-9 texto-con-saltos">{{ cita.notas }}</dd>
         </template>
       </dl>
 
@@ -203,7 +203,7 @@ watch(dias, cargarMetricas);
               </div>
             </div>
             <p v-if="!metricas.length" class="text-secondary">No hay lecturas en este periodo.</p>
-            <div v-else class="table-responsive" style="max-height: 320px">
+            <div v-else class="table-responsive alto-maximo">
               <table class="table table-sm align-middle">
                 <thead>
                   <tr>

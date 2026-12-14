@@ -1,0 +1,5 @@
+Control: caducidad de la sesión por inactividad (PCI DSS 8.2.8)
+SESION_INACTIVIDAD = 0:15:00
+sesión recién abierta -> vigente: True
+último uso hace 14 minutos -> vigente: True
+último uso hace 16 minutos -> vigente: False

@@ -3,6 +3,7 @@ import { sesion } from "@/sesion";
 import InicioView from "@/views/InicioView.vue";
 import IngresarView from "@/views/IngresarView.vue";
 import RegistroView from "@/views/RegistroView.vue";
+import VerificarView from "@/views/VerificarView.vue";
 import PanelView from "@/views/PanelView.vue";
 import DirectorioView from "@/views/DirectorioView.vue";
 import AdminView from "@/views/AdminView.vue";
@@ -18,6 +19,7 @@ const router = createRouter({
     { path: "/", name: "inicio", component: InicioView },
     { path: "/ingresar", name: "ingresar", component: IngresarView },
     { path: "/registro", name: "registro", component: RegistroView },
+    { path: "/verificar", name: "verificar", component: VerificarView },
     { path: "/directorio", name: "directorio", component: DirectorioView },
     { path: "/panel", name: "panel", component: PanelView, meta: { requiereSesion: true } },
     { path: "/wearables", name: "wearables", component: WearablesView, meta: { requiereSesion: true, roles: ["paciente"] } },

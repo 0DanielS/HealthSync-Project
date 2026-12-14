@@ -1,17 +1,21 @@
 """Referidos: puntos por registro, canje y códigos inválidos."""
 from datetime import datetime, timedelta, timezone
 
-from conftest import API, TIMEOUT, correo_unico, datos_paciente, ingresar, sesion
+from conftest import API, TIMEOUT, confirmar_correo, correo_unico, datos_paciente, ingresar, sesion
 
 
-def registrar(email: str, **extra):
-    return sesion().post(f"{API}/auth/registro", json={**datos_paciente(email), **extra}, timeout=TIMEOUT)
+def registrar(email: str, *, confirmar: bool = True, **extra):
+    """Registra un paciente y, por defecto, confirma su correo: los puntos se acreditan al confirmar."""
+    r = sesion().post(f"{API}/auth/registro", json={**datos_paciente(email), **extra}, timeout=TIMEOUT)
+    if confirmar and r.status_code == 201:
+        assert confirmar_correo(email)
+    return r
 
 
 def nuevo_paciente():
     e = correo_unico("ref")
     assert registrar(e).status_code == 201
-    return ingresar(e, "Segura123")
+    return ingresar(e, "ClaveSegura123")
 
 
 def test_referido_paciente_suma_10_puntos():
@@ -50,9 +54,25 @@ def test_registros_concurrentes_con_mismo_codigo():
 
     a = nuevo_paciente()
     codigo = a.get(f"{API}/referidos", timeout=TIMEOUT).json()["codigo"]
+    correos = [correo_unico("c") for _ in range(5)]
     with ThreadPoolExecutor(max_workers=5) as pool:
-        estados = list(
-            pool.map(lambda _: registrar(correo_unico("c"), codigo_referido=codigo).status_code, range(5))
-        )
+        estados = list(pool.map(lambda e: registrar(e, confirmar=False, codigo_referido=codigo).status_code, correos))
     assert estados == [201] * 5
+    assert a.get(f"{API}/referidos", timeout=TIMEOUT).json()["puntos"] == 0  # nadie confirmó todavía
+    with ThreadPoolExecutor(max_workers=5) as pool:
+        assert all(pool.map(confirmar_correo, correos))
     assert a.get(f"{API}/referidos", timeout=TIMEOUT).json()["puntos"] == 50
+
+
+def test_registro_sin_confirmar_no_acredita_puntos():
+    """V-08: una cuenta títere con un correo inventado no da puntos ni queda activa."""
+    a = nuevo_paciente()
+    codigo = a.get(f"{API}/referidos", timeout=TIMEOUT).json()["codigo"]
+    titere = correo_unico("titere")
+    assert registrar(titere, confirmar=False, codigo_referido=codigo).status_code == 201
+    resumen = a.get(f"{API}/referidos", timeout=TIMEOUT).json()
+    assert resumen["puntos"] == 0
+    r = sesion().post(f"{API}/auth/ingresar", json={"email": titere, "password": "ClaveSegura123"}, timeout=TIMEOUT)
+    assert r.status_code == 403
+    assert confirmar_correo(titere)
+    assert a.get(f"{API}/referidos", timeout=TIMEOUT).json()["puntos"] == 10

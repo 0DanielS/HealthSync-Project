@@ -1,6 +1,8 @@
 // Lógica de decisión de los robots, separada de la red para poder probarla.
 #pragma once
 
+#include <cerrno>
+#include <cstdlib>
 #include <string>
 #include <vector>
 
@@ -65,4 +67,15 @@ inline bool alerta_cumple(const std::string& operador, double valor, double umbr
     if (operador == "mayor") return valor > umbral;
     if (operador == "menor") return valor < umbral;
     return false;
+}
+
+// Intervalo del robot en segundos: entre 1 y 3600; cualquier otro valor (vacío, texto, fuera de
+// rango o desbordado) vuelve al valor por defecto en vez de quedar indefinido como con atoi.
+inline int intervalo_valido(const char* texto, int por_defecto = 60) {
+    if (texto == nullptr || *texto == '\0') return por_defecto;
+    char* fin = nullptr;
+    errno = 0;
+    long valor = std::strtol(texto, &fin, 10);
+    if (errno != 0 || *fin != '\0' || valor < 1 || valor > 3600) return por_defecto;
+    return static_cast<int>(valor);
 }

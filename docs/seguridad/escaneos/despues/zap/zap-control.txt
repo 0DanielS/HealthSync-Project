@@ -1,0 +1,2 @@
+version_zap: 2.17.1
+sesion_vigente_al_terminar: 200

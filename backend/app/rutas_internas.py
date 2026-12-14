@@ -41,7 +41,7 @@ def profesionales_pendientes():
     filas = consultar(
         "SELECT c.id, c.fecha_nacimiento, p.numero_tarjeta, p.especialidad, p.foto_tarjeta FROM cuentas c "
         "LEFT JOIN perfiles_profesionales p ON p.cuenta_id = c.id "
-        "WHERE c.rol = 'profesional' AND c.estado = 'pendiente' ORDER BY c.id"
+        "WHERE c.rol = 'profesional' AND c.estado = 'pendiente' AND c.email_verificado_en IS NOT NULL ORDER BY c.id"
     )
     lineas = [
         "|".join(

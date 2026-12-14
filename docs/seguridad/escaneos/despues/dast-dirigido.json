@@ -1,0 +1,103 @@
+{
+  "base": "https://127.0.0.1:8443",
+  "fallas": 0,
+  "correctos": 16,
+  "resultados": [
+    {
+      "id": "D-01",
+      "estado": "OK",
+      "titulo": "Cabeceras de seguridad en la SPA",
+      "detalle": "ausentes=[]; Server='nginx'"
+    },
+    {
+      "id": "D-02",
+      "estado": "OK",
+      "titulo": "Transporte cifrado",
+      "detalle": "HTTPS activo; HSTS='max-age=31536000; includeSubDomains'"
+    },
+    {
+      "id": "D-03",
+      "estado": "OK",
+      "titulo": "Atributos de la cookie de sesión",
+      "detalle": "faltan=[]; atributos=['expires=mon, 14 dec 2026 03:22:55 gmt', 'secure', 'httponly', 'path=/', 'samesite=lax']"
+    },
+    {
+      "id": "D-04",
+      "estado": "OK",
+      "titulo": "Credenciales por defecto publicadas en el repositorio",
+      "detalle": "ninguna credencial publicada abre sesión"
+    },
+    {
+      "id": "D-05",
+      "estado": "OK",
+      "titulo": "Revocación de la sesión al cerrar sesión",
+      "detalle": "cookie copiada: antes de salir /auth/yo=200; después /auth/yo=401, /creditos=401"
+    },
+    {
+      "id": "D-06",
+      "estado": "OK",
+      "titulo": "Cuenta de base de datos del backend",
+      "detalle": "usuario=healthsync_app@%; privilegios peligrosos=[]; grants=GRANT USAGE ON *.* TO `healthsync_app`@`%` | GRANT SELECT, INSERT, UPDATE, DELETE ON `app`.* TO `healthsync_app`@`%`"
+    },
+    {
+      "id": "D-07",
+      "estado": "OK",
+      "titulo": "Usuario del proceso principal de cada contenedor",
+      "detalle": "uid={'backend': '10001', 'web': '101', 'mock-api': '10002', 'worker-alertas': '10003'}; como root=[]"
+    },
+    {
+      "id": "D-13",
+      "estado": "OK",
+      "titulo": "Control de acceso (IDOR, panel y rutas internas)",
+      "detalle": "{'GET cuenta ajena': 403, 'PUT cuenta ajena': 403, 'panel admin': 403, 'interno por nginx': 404}"
+    },
+    {
+      "id": "D-14",
+      "estado": "OK",
+      "titulo": "Defensa CSRF (origen y tipo de contenido)",
+      "detalle": "Origin ajeno=403; formulario urlencoded=415"
+    },
+    {
+      "id": "D-15",
+      "estado": "OK",
+      "titulo": "Token interno de los robots con el valor público 'worker-token'",
+      "detalle": "respuesta de /api/internal con el token público=401"
+    },
+    {
+      "id": "D-08",
+      "estado": "OK",
+      "titulo": "Política de contraseñas en el registro",
+      "detalle": "contraseñas triviales aceptadas=[]"
+    },
+    {
+      "id": "D-09",
+      "estado": "OK",
+      "titulo": "Verificación del correo antes de activar la cuenta",
+      "detalle": "alta con correo inventado=201; ingreso sin verificar=403"
+    },
+    {
+      "id": "D-12",
+      "estado": "OK",
+      "titulo": "Enumeración de cuentas en el registro",
+      "detalle": "correo nuevo=201; correo ya registrado=201 {\"mensaje\":\"Registro recibido. Revise su correo y abra el enlace de co"
+    },
+    {
+      "id": "D-16",
+      "estado": "OK",
+      "titulo": "Protección contra fuerza bruta en el inicio de sesión",
+      "detalle": "30 intentos fallidos en 1.7s -> {401: 5, 429: 25}; clave correcta inmediatamente después=429"
+    },
+    {
+      "id": "D-10",
+      "estado": "OK",
+      "titulo": "Granja de referidos con cuentas títere sin verificar",
+      "detalle": "10 altas con el código -> {201: 2, 429: 8}; puntos=0; canje premium=409"
+    },
+    {
+      "id": "D-11",
+      "estado": "OK",
+      "titulo": "Límite de registros automatizados por origen",
+      "detalle": "25 altas seguidas -> {429: 25}"
+    }
+  ]
+}

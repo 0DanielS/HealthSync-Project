@@ -3,6 +3,7 @@ import logging
 
 from flask import Flask, abort, jsonify, request
 from werkzeug.exceptions import HTTPException
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 from . import (
     db,
@@ -24,6 +25,9 @@ def create_app() -> Flask:
 
     app = Flask(__name__)
     app.config.update(cargar_configuracion())
+    # nginx es el único salto delante del backend y sobrescribe X-Forwarded-For con la IP real del
+    # cliente: se confía en un solo salto para que los límites por IP no se puedan falsear.
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1)
 
     app.register_blueprint(rutas_generales.bp)
     app.register_blueprint(rutas_auth.bp)
@@ -47,12 +51,25 @@ def create_app() -> Flask:
             return
         if not request.path.startswith("/api/") or request.path.startswith("/api/internal/"):
             return
+        # Sec-Fetch-Site lo fija el navegador y una página no puede falsearlo: basta para decidir.
         sitio = request.headers.get("Sec-Fetch-Site")
-        if sitio and sitio not in ("same-origin", "none"):
-            abort(403, description="Origen no permitido.")
+        if sitio:
+            if sitio not in ("same-origin", "none"):
+                abort(403, description="Origen no permitido.")
+            return
+        # Sin Sec-Fetch-Site se compara el Origin con el origen público configurado, nunca con la
+        # cabecera Host de la petición, que la controla quien la envía.
         origen = request.headers.get("Origin")
-        if origen and origen != request.host_url.rstrip("/") and origen not in app.config["CORS_ORIGINS"]:
+        if origen and origen != app.config["URL_PUBLICA"] and origen not in app.config["CORS_ORIGINS"]:
             abort(403, description="Origen no permitido.")
+
+    @app.after_request
+    def sin_cache(respuesta):
+        # Las respuestas de la API llevan datos personales y de salud: ni el navegador ni un
+        # proxy intermedio deben guardarlas.
+        if request.path.startswith("/api/"):
+            respuesta.headers["Cache-Control"] = "no-store"
+        return respuesta
 
     @app.after_request
     def cors(respuesta):

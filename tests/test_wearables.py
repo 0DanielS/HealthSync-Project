@@ -15,7 +15,7 @@ def nuevo_paciente():
     email = correo_unico("wear")
     r = sesion().post(f"{API}/auth/registro", json=datos_paciente(email), timeout=TIMEOUT)
     assert r.status_code == 201, r.text
-    return ingresar(email, "Segura123")
+    return ingresar(email, "ClaveSegura123")
 
 
 def test_vincular_importa_4_tipos():

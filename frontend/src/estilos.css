@@ -1,0 +1,9 @@
+/* Estilos propios mínimos. Van en archivo (no en atributos style) para que la
+   Content-Security-Policy pueda prohibir los estilos en línea. */
+.alto-maximo {
+  max-height: 320px;
+}
+
+.texto-con-saltos {
+  white-space: pre-wrap;
+}

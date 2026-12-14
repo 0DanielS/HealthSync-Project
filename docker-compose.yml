@@ -1,15 +1,41 @@
 # Plantilla del proyecto - Seguridad en Software
-# Uso:  docker compose up --build
+# Uso:  python3 scripts/configurar.py && docker compose up --build
 # Borrar datos y empezar de cero:  docker compose down -v
 
 name: seguridad-software
 
+# Cada servicio recibe solo las variables que necesita (no el .env completo): la contraseña de
+# root de MySQL, por ejemplo, nunca llega al backend. Los secretos son obligatorios y no tienen
+# valor por defecto: sin .env generado, Compose se detiene con el mensaje de abajo.
+x-entorno-backend: &entorno-backend
+  CASO: ${CASO:-healthsync}
+  SECRET_KEY: ${SECRET_KEY:-}
+  DB_HOST: db
+  DB_USER: ${DB_USER:?Falta DB_USER. Genere el .env con python3 scripts/configurar.py}
+  DB_PASSWORD: ${DB_PASSWORD:?Falta DB_PASSWORD. Genere el .env con python3 scripts/configurar.py}
+  MYSQL_DATABASE: ${MYSQL_DATABASE:-app}
+  WORKER_TOKEN: ${WORKER_TOKEN:?Falta WORKER_TOKEN. Genere el .env con python3 scripts/configurar.py}
+  SMTP_HOST: mailpit
+  URL_PUBLICA: ${URL_PUBLICA:-https://127.0.0.1:8443}
+  COOKIE_SECURE: ${COOKIE_SECURE:-true}
+  LIMITE_REGISTROS_POR_HORA: ${LIMITE_REGISTROS_POR_HORA:-10}
+  LOGIN_MAX_INTENTOS: ${LOGIN_MAX_INTENTOS:-5}
+  LOGIN_MAX_FALLOS_IP: ${LOGIN_MAX_FALLOS_IP:-50}
+  LOGIN_VENTANA_MINUTOS: ${LOGIN_VENTANA_MINUTOS:-30}
+  SESION_INACTIVIDAD_MINUTOS: ${SESION_INACTIVIDAD_MINUTOS:-15}
+  CORS_ORIGINS: ${CORS_ORIGINS:-}
+  EXTERNAL_API_BASE_URL: ${EXTERNAL_API_BASE_URL:-}
+  EXTERNAL_API_KEY: ${EXTERNAL_API_KEY:-}
+
 services:
   db:
-    image: mysql:8.4
+    build: ./database
     environment:
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
-      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Falta MYSQL_ROOT_PASSWORD. Genere el .env con python3 scripts/configurar.py}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-app}
+      # Cuenta de aplicación que crea database/init/03-usuario-app.sh.
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
     ports:
       - "127.0.0.1:3306:3306"
     volumes:
@@ -26,7 +52,9 @@ services:
 
   mailpit:
     # Servidor de correo de pruebas: captura todos los correos que envía la aplicación.
-    image: axllent/mailpit:v1.31.1
+    image: axllent/mailpit:v1.35.1
+    # La imagen trae root por defecto; no necesita privilegios (puertos altos, almacenamiento temporal).
+    user: "10005:10005"
     ports:
       - "127.0.0.1:8025:8025"
     restart: unless-stopped
@@ -42,9 +70,11 @@ services:
       context: .
       dockerfile: backend/Dockerfile
     command: ["python", "-m", "app.seed"]
-    env_file: .env
     environment:
-      DB_HOST: db
+      <<: *entorno-backend
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@plantilla.test}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Falta ADMIN_PASSWORD. Genere el .env con python3 scripts/configurar.py}
+      SEED_PASSWORD: ${SEED_PASSWORD:?Falta SEED_PASSWORD. Genere el .env con python3 scripts/configurar.py}
     volumes:
       - archivos:/data
     depends_on:
@@ -58,10 +88,8 @@ services:
     build:
       context: .
       dockerfile: backend/Dockerfile
-    env_file: .env
     environment:
-      DB_HOST: db
-      SMTP_HOST: mailpit
+      <<: *entorno-backend
     volumes:
       - archivos:/data
     depends_on:
@@ -108,10 +136,15 @@ services:
     restart: unless-stopped
 
   web:
-    # Sirve la SPA (Vue) y redirige /api al backend.
+    # Sirve la SPA (Vue) por HTTPS y redirige /api al backend. El puerto 8080 solo redirige a HTTPS.
     build: ./frontend
+    environment:
+      URL_PUBLICA: ${URL_PUBLICA:-https://127.0.0.1:8443}
     ports:
-      - "127.0.0.1:8080:80"
+      - "127.0.0.1:8443:8443"
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - certificados:/etc/nginx/certs
     depends_on:
       backend:
         condition: service_healthy
@@ -121,13 +154,23 @@ services:
     # Pruebas de integración: docker compose --profile pruebas run --rm pruebas pytest -q tests
     build: ./tests
     profiles: ["pruebas"]
-    env_file: .env
+    environment:
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@plantilla.test}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+      SEED_PASSWORD: ${SEED_PASSWORD}
+      WORKER_TOKEN: ${WORKER_TOKEN}
+      URL_PUBLICA: ${URL_PUBLICA:-https://127.0.0.1:8443}
+      LIMITE_REGISTROS_POR_HORA: ${LIMITE_REGISTROS_POR_HORA:-10}
+      # Las pruebas validan el certificado del servidor en lugar de desactivar la verificación.
+      REQUESTS_CA_BUNDLE: /certs/healthsync.crt
     depends_on:
       - web
     volumes:
       - ./tests:/tests
+      - certificados:/certs:ro
     working_dir: /
 
 volumes:
   db-datos:
   archivos:
+  certificados:

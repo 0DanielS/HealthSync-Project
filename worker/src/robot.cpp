@@ -10,6 +10,7 @@
 #include <csignal>
 #include <cstdlib>
 #include <ctime>
+#include <fstream>
 #include <iostream>
 #include <sstream>
 #include <string>
@@ -18,6 +19,7 @@
 #include "logica.hpp"
 
 static volatile sig_atomic_t detener = 0;
+static const char* RUTA_LATIDO = "/tmp/robot.latido";
 
 static void manejar_senal(int) { detener = 1; }
 
@@ -160,10 +162,14 @@ int main() {
     const char* intervalo_txt = getenv("WORKER_INTERVAL_SECONDS");
     const char* modo_txt = getenv("ROBOT_MODO");
     std::string url_backend = backend ? backend : "http://backend:8000";
-    std::string token_worker = token ? token : "worker-token";
+    // Sin token no se arranca: un valor por defecto en el binario sería una credencial pública.
+    if (!token || std::string(token).empty()) {
+        std::cout << "[robot] Falta WORKER_TOKEN." << std::endl;
+        return 1;
+    }
+    std::string token_worker = token;
     std::string modo = modo_txt ? modo_txt : "validacion";
-    int intervalo = intervalo_txt ? atoi(intervalo_txt) : 60;
-    if (intervalo < 1) intervalo = 60;
+    int intervalo = intervalo_valido(intervalo_txt);
     if (modo != "validacion" && modo != "alertas") {
         std::cout << "[robot] ROBOT_MODO desconocido: " << modo << std::endl;
         return 1;
@@ -178,8 +184,10 @@ int main() {
         } else {
             ciclo_validacion(url_backend, token_worker);
         }
+        std::ofstream(RUTA_LATIDO) << time(nullptr) << std::endl;
+        const timespec pausa = {0, 200000000};
         for (int i = 0; i < intervalo * 5 && !detener; i++) {
-            usleep(200000);
+            nanosleep(&pausa, nullptr);
         }
     }
 

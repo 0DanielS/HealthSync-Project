@@ -1,0 +1,44 @@
+# nginx: sirve la SPA por HTTPS y redirige /api al backend.
+# Plantilla: el punto de entrada de la imagen sustituye ${URL_PUBLICA} al arrancar.
+
+ssl_certificate /etc/nginx/certs/healthsync.crt;
+ssl_certificate_key /etc/nginx/certs/healthsync.key;
+ssl_protocols TLSv1.2 TLSv1.3;
+ssl_session_cache shared:tls:5m;
+ssl_session_tickets off;
+
+# HTTP: no sirve contenido de la aplicación; solo envía al navegador a HTTPS.
+server {
+    listen 8080;
+    server_name _;
+
+    location = /salud-web {
+        access_log off;
+        return 204;
+    }
+
+    location / {
+        return 308 ${URL_PUBLICA}$request_uri;
+    }
+}
+
+# HTTPS con HSTS: el navegador no vuelve a intentar HTTP en claro con este nombre.
+server {
+    listen 8443 ssl default_server;
+    http2 on;
+    server_name _;
+
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+    include /etc/nginx/snippets/aplicacion.conf;
+}
+
+# Mismo sitio pedido como "localhost", sin HSTS: el navegador lo aplicaría a todos los puertos
+# de localhost y rompería los demás servidores de desarrollo del equipo. Las IP (127.0.0.1) no
+# tienen ese efecto porque HSTS no rige para direcciones IP.
+server {
+    listen 8443 ssl;
+    http2 on;
+    server_name localhost;
+
+    include /etc/nginx/snippets/aplicacion.conf;
+}

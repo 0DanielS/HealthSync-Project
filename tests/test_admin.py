@@ -36,7 +36,7 @@ def _crear_pendiente(**extra) -> tuple[str, int, requests.Session]:
 def test_paciente_no_accede_admin():
     e = correo_unico("pac")
     assert sesion().post(f"{API}/auth/registro", json=datos_paciente(e), timeout=TIMEOUT).status_code == 201
-    s = ingresar(e, "Segura123")
+    s = ingresar(e, "ClaveSegura123")
     assert s.get(f"{API}/admin/solicitudes", timeout=TIMEOUT).status_code == 403
     assert s.post(f"{API}/admin/solicitudes/1/aprobar", timeout=TIMEOUT).status_code == 403
 
@@ -69,7 +69,7 @@ def test_admin_aprueba_envia_correo_y_aparece_en_directorio():
     nombre = f"Dra Aprobada {uuid4().hex[:8]}"
     email, id_cuenta, admin = _crear_pendiente(nombre=nombre)
     assert admin.post(f"{API}/admin/solicitudes/{id_cuenta}/aprobar", timeout=TIMEOUT).status_code == 200
-    login = sesion().post(f"{API}/auth/ingresar", json={"email": email, "password": "Segura123"}, timeout=TIMEOUT)
+    login = sesion().post(f"{API}/auth/ingresar", json={"email": email, "password": "ClaveSegura123"}, timeout=TIMEOUT)
     assert login.status_code == 200
     assert esperar(lambda: any("activ" in m["Subject"].lower() for m in correos_para(email)), 10)
     resultados = requests.get(f"{API}/directorio", params={"q": nombre}, timeout=TIMEOUT).json()["resultados"]
@@ -81,7 +81,7 @@ def test_admin_rechaza_con_motivo():
     motivo = f"Tarjeta ilegible {uuid4().hex[:6]}"
     r = admin.post(f"{API}/admin/solicitudes/{id_cuenta}/rechazar", json={"motivo": motivo}, timeout=TIMEOUT)
     assert r.status_code == 200, r.text
-    login = sesion().post(f"{API}/auth/ingresar", json={"email": email, "password": "Segura123"}, timeout=TIMEOUT)
+    login = sesion().post(f"{API}/auth/ingresar", json={"email": email, "password": "ClaveSegura123"}, timeout=TIMEOUT)
     assert login.status_code == 403
     assert esperar(lambda: any(motivo in m.get("Snippet", "") for m in correos_para(email)), 10)
     # Ya no es pendiente: no puede rechazarse ni aprobarse.
@@ -106,7 +106,7 @@ def test_aprobar_dos_veces_409():
 def test_aprobar_cuenta_no_profesional_404():
     e = correo_unico("pac")
     assert sesion().post(f"{API}/auth/registro", json=datos_paciente(e), timeout=TIMEOUT).status_code == 201
-    id_paciente = ingresar(e, "Segura123").get(f"{API}/auth/yo", timeout=TIMEOUT).json()["usuario"]["id"]
+    id_paciente = ingresar(e, "ClaveSegura123").get(f"{API}/auth/yo", timeout=TIMEOUT).json()["usuario"]["id"]
     admin = sesion_admin()
     for accion, cuerpo in (("aprobar", None), ("rechazar", {"motivo": "x"})):
         r = admin.post(f"{API}/admin/solicitudes/{id_paciente}/{accion}", json=cuerpo, timeout=TIMEOUT)
@@ -144,7 +144,7 @@ def test_robot_aprueba_profesional_completo():
     assert registrar_profesional(email).status_code == 201
 
     def puede_ingresar():
-        r = sesion().post(f"{API}/auth/ingresar", json={"email": email, "password": "Segura123"}, timeout=TIMEOUT)
+        r = sesion().post(f"{API}/auth/ingresar", json={"email": email, "password": "ClaveSegura123"}, timeout=TIMEOUT)
         return r.status_code == 200
 
     assert esperar(puede_ingresar, 75)
@@ -157,7 +157,7 @@ def test_robot_no_aprueba_sin_foto():
     email = correo_unico("rsf")
     assert registrar_profesional(email, con_foto=False).status_code == 201
     time.sleep(75)
-    r = sesion().post(f"{API}/auth/ingresar", json={"email": email, "password": "Segura123"}, timeout=TIMEOUT)
+    r = sesion().post(f"{API}/auth/ingresar", json={"email": email, "password": "ClaveSegura123"}, timeout=TIMEOUT)
     assert r.status_code == 403
     admin = sesion_admin()
     lista = admin.get(f"{API}/admin/solicitudes", timeout=TIMEOUT).json()["solicitudes"]

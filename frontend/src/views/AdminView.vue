@@ -109,14 +109,17 @@ onBeforeUnmount(soltarFoto);
           <template v-for="s in solicitudes" :key="s.id">
             <tr>
               <td>{{ s.nombre }}</td>
-              <td>{{ s.email }}</td>
+              <td>
+                {{ s.email }}
+                <span v-if="!s.correo_verificado" class="badge text-bg-warning">Sin confirmar</span>
+              </td>
               <td>{{ s.fecha_nacimiento }}</td>
               <td>{{ s.numero_tarjeta }}</td>
               <td>{{ s.especialidad }}</td>
               <td>{{ fechaLocal(s.creado_en) }}</td>
               <td class="text-nowrap">
                 <button v-if="s.tiene_foto" class="btn btn-outline-secondary btn-sm me-1" :disabled="procesando" @click="verFoto(s)">Ver foto</button>
-                <button class="btn btn-success btn-sm me-1" :disabled="procesando" @click="accion(s, 'aprobar')">Aprobar</button>
+                <button class="btn btn-success btn-sm me-1" :disabled="procesando || !s.correo_verificado" @click="accion(s, 'aprobar')">Aprobar</button>
                 <button class="btn btn-outline-danger btn-sm" :disabled="procesando" @click="abrirRechazo(s)">Rechazar</button>
               </td>
             </tr>
@@ -137,7 +140,7 @@ onBeforeUnmount(soltarFoto);
             </tr>
             <tr v-if="fotoDe === s.id && fotoUrl">
               <td colspan="7">
-                <img :src="fotoUrl" :alt="`Tarjeta profesional de ${s.nombre}`" class="img-fluid border" style="max-height: 320px" />
+                <img :src="fotoUrl" :alt="`Tarjeta profesional de ${s.nombre}`" class="img-fluid border alto-maximo" />
               </td>
             </tr>
           </template>
