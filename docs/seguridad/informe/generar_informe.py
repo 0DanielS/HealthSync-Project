@@ -360,9 +360,9 @@ gunicorn), la base de datos (MySQL 8.4), los dos robots en C++, la API externa s
 configuración de Docker Compose. La aplicación maneja datos de salud ficticios y un saldo de créditos transferible entre cuentas.</p>
 <p><strong>Método.</strong> (1) Se etiquetó la versión entregada como <code>{e(BASE['etiqueta'])}</code> y todos los escaneos de línea base
 se ejecutaron sobre ese commit; la salida cruda quedó en <code>docs/seguridad/escaneos/antes/</code>. Los escaneos estáticos se
-corrieron antes de cualquier cambio. Los dinámicos se corrieron contra una instancia de esa misma versión (HTTP, puerto 8080) y su
-evidencia se guardó cuando ya había commits de corrección, por eso aparece más abajo en el historial; lo que fija la línea base es
-la etiqueta, no el orden de los commits. (2) Cada hallazgo se valoró con CVSS 3.1, o con la severidad de la herramienta cuando es
+corrieron antes de cualquier cambio. Los dinámicos se corrieron contra una instancia construida desde esa misma versión
+antes de cualquier cambio (HTTP, puerto 8080); su evidencia se guardó cuando ya había commits de corrección, que no afectan a los
+contenedores en ejecución, y por eso aparece más abajo en el historial. (2) Cada hallazgo se valoró con CVSS 3.1, o con la severidad de la herramienta cuando es
 la única valoración disponible, y se clasificó con OWASP Top 10:2025 y CWE. (3) Cada hallazgo se corrigió en commits identificados
 y con una verificación repetible: una prueba de la suite, una prueba dirigida o un escáner. (4) Se repitieron los mismos escaneos
 con los mismos guiones (<code>docs/seguridad/herramientas/</code>) y la salida quedó en <code>docs/seguridad/escaneos/despues/</code>.
@@ -458,6 +458,7 @@ for h in sorted(HALLAZGOS, key=lambda h: h["id"]):
     valoracion = f"<p><strong>Valoración.</strong> {h['valoracion']}</p>" if h.get("valoracion") else ""
     bloques.append(f"""
 <div class="hallazgo">
+  <div class="ficha-hallazgo">
   <h3>{h['id']} · {e(h['titulo'])} {insignia(n)} <span class="cvss">{p}{(' · ' + e(h['vector'])) if h.get('vector') else ''}</span></h3>
   <p><strong>Problema.</strong> {h['problema']}</p>
   {valoracion}
@@ -469,6 +470,7 @@ for h in sorted(HALLAZGOS, key=lambda h: h["id"]):
     {''.join(evid)}{extra}
     <tr><th>Estado</th><td>{insignia(h['estado'])} {e(h.get('nota_estado', ''))}</td></tr>
   </table>
+  </div>
   <pre class="diff"><span class="ruta">Fragmento de: git diff {e(BASE['etiqueta'])}..HEAD -- {e(ruta_diff)}</span>
 {diff}</pre>
 </div>""")
@@ -727,7 +729,7 @@ python3 scripts/configurar.py --pruebas --forzar
 docker compose up --build -d
 docker compose --profile pruebas run --rm pruebas pytest -q tests</pre>
 <p>Las pruebas dirigidas consumen el tope de altas por IP: entre dos corridas hay que recrear los volúmenes
-(<code>docker&nbsp;compose&nbsp;down&nbsp;-v</code>). Para repetir la línea base, los guiones de esta rama se ejecutan contra una copia de
+(<code>docker&nbsp;compose&nbsp;down&nbsp;-v</code>). Para repetir la línea base, los guiones de esta rama se pueden ejecutar contra una copia de
 trabajo de la etiqueta (<code>git worktree add ../base {e(BASE['etiqueta'])}</code>), que se levanta en <code>http://127.0.0.1:8080</code>; la
 etiqueta no contiene los guiones. Tres archivos de evidencia se generaron con comandos sueltos y no con un guion:
 <code>despues/zap/respuestas-backend.txt</code> (registro de accesos de gunicorn durante el escaneo), <code>despues/sesion-inactividad.txt</code>

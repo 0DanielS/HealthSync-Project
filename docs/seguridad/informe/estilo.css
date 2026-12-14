@@ -85,3 +85,5 @@ pre.diff .menos { color: #a12a1e; background: #fbe6e3; }
 .grafico .eje { font-size: 9.5px; fill: #44505f; }
 .grafico .valor { font-size: 9px; fill: #5a6675; }
 .grafico .valor.fuerte { fill: #0b6e4f; font-weight: 700; }
+
+.ficha-hallazgo { break-inside: avoid; }
